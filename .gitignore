@@ -1,0 +1,6 @@
+cloth.png
+t.png
+*.png.tmp
+!samples/*.png
+.tiling_tmp*/
+__pycache__/

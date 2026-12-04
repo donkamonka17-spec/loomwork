@@ -22,3 +22,5 @@ To check one:
 
 Needs python3 and Pillow (`pip install Pillow`). Output bytes can differ
 between Pillow/zlib versions; this has not been tested across versions.
+
+Field note: [docs/field-note.md](docs/field-note.md)

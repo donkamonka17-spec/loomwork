@@ -67,6 +67,11 @@ class T(unittest.TestCase):
             for size, seed, rad in ((16, 1, 1), (17, 5, 2), (33, 2, 5), (33, 4, 16), (64, 0, 2), (65, 3, 7)):
                 h = height(seed, size, per)
                 self.assertEqual(loomwork.ao_map(h, rad).tobytes(), slow_ao(h, rad), (per, size, rad))
+        # radius at or beyond the size wraps more than once (not reachable from
+        # the CLI, which needs 2r+1 <= size, but ao_map is a function too)
+        for size, rad in ((3, 1), (3, 3), (4, 9), (5, 0), (7, 20)):
+            h = height(1, size, True)
+            self.assertEqual(loomwork.ao_map(h, rad).tobytes(), slow_ao(h, rad), (size, rad))
         flat = loomwork.height_field([[True] * 12 for _ in range(12)])
         self.assertEqual(loomwork.ao_map(flat, 3).tobytes(), slow_ao(flat, 3))
 

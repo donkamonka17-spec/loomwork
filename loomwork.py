@@ -215,7 +215,8 @@ def ao_map(height, radius=2):
     hs = []
     for r in height:
         pre = [0]
-        pre.extend(accumulate(r[-radius:] + r + r[:radius]))
+        rep = r * (radius // n + 1)  # radius may exceed n: keep wrapping exact
+        pre.extend(accumulate(rep[len(rep) - radius:] + r + rep[:radius]))
         hs.append(array("i", map(sub, pre[w:], pre)))
     lo = min(map(min, height))
     span = w2 * (max(map(max, height)) - lo)

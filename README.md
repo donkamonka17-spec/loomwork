@@ -17,7 +17,7 @@ Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG
 
 `samples/sheet_madder_01-06.png` is that command's output (seeds 1 to 6, madder, 128 pixels per tile).
 
-SVG output has one `<rect>` per horizontal run of same-coloured pixels, `shape-rendering="crispEdges"`, and no comments, metadata or generator tags. Same flags give the same bytes, and drawn at 1x it has the same pixels as the PNG. `--sheet` writes PNG only. SVG files are much larger than the PNG (about 31 KB for a 32-pixel cloth), so keep `--size` small (a 4096-pixel SVG is about 10 MB).
+SVG output has one `<rect>` per horizontal run of same-coloured pixels, `shape-rendering="crispEdges"`, and no comments, metadata or generator tags. Same flags give the same bytes, and drawn at 1x it has the same pixels as the PNG. `--sheet` writes PNG only. SVG files are much larger than the PNG (about 31 KB for a 32-pixel cloth), so keep `--size` small (measured at size 4096: about 10 MB for seed 1, about 293 MB for seed 7, so the size depends on the seed; about 2 to 3 MB at size 1024 for seeds 2 to 4).
 
     python3 loomwork.py --seed 1 --palette madder --size 32 --out cloth.svg
     cmp cloth.svg samples/sample_01_32.svg
@@ -40,7 +40,7 @@ between Pillow/zlib versions. What was measured: `tools/selfcheck.sh` passed in 
 on Pillow 10.4.0, 11.3.0 and 13.0.0 (Python 3.12), and locally on Pillow 12.1.1.
 Older versions are untested.
 
-For a quick check (about 3 seconds), run `tools/selfcheck.sh`. It regenerates
+For a quick check (about 7 seconds on our machine), run `tools/selfcheck.sh`. It regenerates
 the gallery, compares the pixels, and runs a reduced tiling check. It prints
 PASS or FAIL and exits 0 (pass), 1 (check failed) or 2 (cannot run, e.g. no
 Pillow). It checks loomwork's own gallery, so use `tools/check_tiling.py` for

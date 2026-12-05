@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """loomwork: tileable, mirror-symmetric woven/quilt-style PNGs."""
 import argparse
+import tempfile
 import os
 import random
 from PIL import Image
@@ -107,6 +108,9 @@ def main():
         d = os.path.dirname(path) if path else ""
         if d and not os.path.isdir(d):
             p.error("folder does not exist: " + d)
+    for path in (a.out, a.preview):
+        if path and os.path.isdir(path):
+            p.error("is a folder, not a file: " + path)
     if a.preview and os.path.abspath(a.preview) == os.path.abspath(a.out):
         p.error("--out and --preview must be different files")
     # plain save: no text chunks, no timestamps
@@ -119,9 +123,11 @@ def main():
     tmps = []
     try:
         for im, path in outs:
-            tmp = path + ".part"
+            fd, tmp = tempfile.mkstemp(prefix=".loomwork-", suffix=".part",
+                                       dir=os.path.dirname(path) or ".")
             tmps.append((tmp, path))
-            im.save(tmp, format="PNG")
+            with os.fdopen(fd, "wb") as f:
+                im.save(f, format="PNG")
         for tmp, path in tmps:
             os.replace(tmp, path)
     except OSError as e:

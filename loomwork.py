@@ -46,7 +46,10 @@ def preview(img):
     return out
 
 
-def build(seed, palette, size):
+WEAVES = (("auto", None), ("twill", 0), ("basket", 1), ("mixed", 2))
+
+
+def build(seed, palette, size, weave="auto"):
     rng = random.Random(seed)
     cols = [hexrgb(c) for c in palette]
     half = (size + 1) // 2
@@ -63,6 +66,9 @@ def build(seed, palette, size):
     twill = rng.randint(2, 4)
     block = rng.randint(4, max(5, size // 8))
     mode = rng.randrange(3)
+    forced = dict(WEAVES)[weave]
+    if forced is not None:
+        mode = forced  # the draw above still happens, so other choices keep their values
     q = [[None] * half for _ in range(half)]
     for y in range(half):
         for x in range(half):
@@ -146,7 +152,7 @@ def sheet_layout(n, size, seed=0):
     return cols, rows, cw, ch, gap
 
 
-def sheet(seed, palette, size, n):
+def sheet(seed, palette, size, n, weave="auto"):
     """n cloths, seeds seed..seed+n-1, in a grid with the seed under each."""
     cols, rows, cw, ch, gap = sheet_layout(n, size, seed)
     img = Image.new("RGB", (gap + cols * (cw + gap), gap + rows * (ch + gap)),
@@ -157,7 +163,7 @@ def sheet(seed, palette, size, n):
         s = seed + i
         x = gap + (i % cols) * (cw + gap)
         y = gap + (i // cols) * (ch + gap)
-        img.paste(build(s, palette, size), (x + (cw - size) // 2, y))
+        img.paste(build(s, palette, size, weave), (x + (cw - size) // 2, y))
         text = "seed %d" % s
         tw = draw.textlength(text, font=font)
         draw.text((x + (cw - tw) // 2, y + size + 2), text,
@@ -171,6 +177,9 @@ def main():
     p.add_argument("--palette", default="indigo",
                    help="name or 2-5 comma-separated #rrggbb colours")
     p.add_argument("--size", type=int, default=256)
+    p.add_argument("--weave", choices=[w for w, _ in WEAVES], default="auto",
+                   help="pattern family: auto (the seed picks one, the "
+                        "default), twill, basket or mixed")
     p.add_argument("--out", required=True,
                    help="output file; a name ending in .svg writes SVG, "
                         "anything else PNG")
@@ -210,9 +219,9 @@ def main():
                     "use a smaller --size or --sheet" % SHEET_SIDE_MAX)
     # plain save: no text chunks, no timestamps
     if a.sheet is not None:
-        outs = [(sheet(a.seed, pal, a.size, a.sheet), a.out)]
+        outs = [(sheet(a.seed, pal, a.size, a.sheet, a.weave), a.out)]
     else:
-        img = build(a.seed, pal, a.size)
+        img = build(a.seed, pal, a.size, a.weave)
         outs = [(img, a.out)]
     if a.preview and a.sheet is None:
         outs.append((preview(img), a.preview))

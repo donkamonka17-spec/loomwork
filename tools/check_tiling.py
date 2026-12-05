@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_tiling: run loomwork over sizes x palettes x seeds, measure seam
 mismatch when a tile sits next to itself, and check determinism.
-Run from anywhere: python3 -I tools/check_tiling.py [path/to/loomwork.py]
+Run from anywhere: python3 -I tools/check_tiling.py [path/to/loomwork.py] [--weave NAME]
 Default generator: ../loomwork.py relative to this file. Exit 0 = pass, 1 = fail.
 Demo of failure: python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py
 Temporary files go in a throwaway directory under the system temp location (set TMPDIR to change it) and are removed.
@@ -10,7 +10,17 @@ import os, subprocess, sys, filecmp, tempfile
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GEN = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "loomwork.py")
+ARGS = sys.argv[1:]
+WEAVE = None
+if "--weave" in ARGS:  # optional: python3 -I tools/check_tiling.py [GEN] --weave NAME
+    k = ARGS.index("--weave")
+    if k + 1 >= len(ARGS):
+        sys.exit("--weave needs a name")
+    WEAVE = ARGS[k + 1]
+    del ARGS[k:k + 2]
+    if WEAVE not in ("auto", "twill", "basket", "mixed"):
+        sys.exit("unknown weave: %r (auto, twill, basket or mixed)" % WEAVE)
+GEN = os.path.abspath(ARGS[0]) if ARGS else os.path.join(ROOT, "loomwork.py")
 if not os.path.isfile(GEN):
     sys.exit("generator not found: " + GEN)
 SIZES = [8, 16, 63, 64, 257, 512]
@@ -20,7 +30,8 @@ SEEDS = range(1, 21)
 
 def gen(seed, pal, size, out):
     r = subprocess.run([sys.executable, "-I", GEN, "--seed", str(seed),
-                        "--palette", pal, "--size", str(size), "--out", out],
+                        "--palette", pal, "--size", str(size), "--out", out]
+                       + (["--weave", WEAVE] if WEAVE is not None else []),
                        capture_output=True, text=True)
     return r.returncode == 0, r.stderr.strip()
 

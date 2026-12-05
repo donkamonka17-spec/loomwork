@@ -94,13 +94,25 @@ def is_svg(path):
     return path.lower().endswith(".svg")
 
 
+SVG_MAX_BYTES = 32 * 1024 * 1024  # refuse SVG output larger than this
+
+
+class SvgTooBig(Exception):
+    pass
+
+
 def to_svg(img):
-    """SVG text: one rect per horizontal run of same-coloured pixels."""
+    """SVG text: one rect per horizontal run of same-coloured pixels.
+
+    Raises SvgTooBig once the text would pass SVG_MAX_BYTES."""
     w, h = img.size
+    total = 0
     data = img.tobytes()
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" '
              'viewBox="0 0 %d %d" shape-rendering="crispEdges">' % (w, h, w, h)]
     for y in range(h):
+        if total > SVG_MAX_BYTES:
+            raise SvgTooBig()
         row = data[y * w * 3:(y + 1) * w * 3]
         x = 0
         while x < w:
@@ -108,8 +120,10 @@ def to_svg(img):
             e = x + 1
             while e < w and row[e * 3:e * 3 + 3] == c:
                 e += 1
-            parts.append('<rect x="%d" y="%d" width="%d" height="1" '
-                         'fill="#%02x%02x%02x"/>' % (x, y, e - x, c[0], c[1], c[2]))
+            r = ('<rect x="%d" y="%d" width="%d" height="1" '
+                 'fill="#%02x%02x%02x"/>' % (x, y, e - x, c[0], c[1], c[2]))
+            total += len(r) + 1
+            parts.append(r)
             x = e
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
@@ -204,6 +218,15 @@ def main():
         outs.append((preview(img), a.preview))
     # write every file under a temporary name first, then move them into
     # place, so a failed write leaves no partial output
+    for im, path in outs:
+        if is_svg(path):
+            try:
+                svg = to_svg(im)
+            except SvgTooBig:
+                p.error("SVG would be larger than %d MB; use a smaller "
+                        "--size or write PNG (a name not ending in .svg)"
+                        % (SVG_MAX_BYTES >> 20))
+            outs = [(svg if q == path else i, q) for i, q in outs]
     tmps = []
     try:
         for im, path in outs:
@@ -211,8 +234,8 @@ def main():
                                        dir=os.path.dirname(path) or ".")
             tmps.append((tmp, path))
             with os.fdopen(fd, "wb") as f:
-                if is_svg(path):
-                    f.write(to_svg(im).encode("ascii"))
+                if isinstance(im, str):
+                    f.write(im.encode("ascii"))
                 else:
                     im.save(f, format="PNG")
         mask = os.umask(0)

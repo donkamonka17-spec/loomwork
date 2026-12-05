@@ -1,6 +1,6 @@
 # loomwork
 
-Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG. Patterns: twill, basket weave or a mix (`--weave`). The result is a tileable texture: opposite edges match. It can also take its colours from a picture: `--palette-from` picks up to 5 dominant colours (median cut).
+Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG. Patterns: twill, basket weave or a mix (`--weave`). The result is a tileable texture: opposite edges match. With `--periodic` the tile also has no doubled line at the joins. It can also take its colours from a picture: `--palette-from` picks up to 5 dominant colours (median cut).
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png
 
@@ -8,7 +8,7 @@ Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG
 - `--palette`   indigo (default), madder, moss, ember or slate (lowercase); or your own 2 to 5 colours as `#rrggbb` separated by commas, all different, e.g. `--palette "#102030,#a0b0c0,#ff8800"`
 - `--size S`    side length in pixels, 8 to 4096 (default 256)
 - `--palette-from IMAGE`  take up to 5 dominant colours from an image file (any format Pillow reads; the alpha channel is dropped, so transparent pixels count with the colour stored for them; an animated image uses its first frame) instead of `--palette`; using both is an error. The colours chosen are printed as `palette: #rrggbb,...` (dark to light), so you can reuse them with `--palette`. Colours are found by median cut on a 128-pixel thumbnail, so for photographs they can differ between Pillow versions; an image with fewer than 2 distinct colours is refused. `python3 -I tools/palettecheck.py` checks the option on flat-colour images made on the spot
-- `--periodic`  a tile that repeats without a doubled line at the joins (see below); the default cloth is unchanged
+- `--periodic`  a tile that repeats with no doubled line at the joins (see below); it is still mirror-symmetric inside the tile, and the default cloth is unchanged
 - `--weave W`  pattern family: `auto` (default: the seed picks one of three, as before, so existing seeds give the same files), `twill`, `basket` or `mixed`. The other choices a seed makes (colours, band widths, stitch) stay the same in every family; for some seeds two weaves still give identical pixels. Every weave is mirrored, so opposite edges match (the tiling check can be run per weave: `python3 -I tools/check_tiling.py --weave basket`)
 - `--out FILE`  where to write the image (required). A name ending in `.svg` (any case) writes SVG; any other name writes PNG
 - `--preview FILE`  also write the cloth repeated 2x2 (twice the side length; SVG if the name ends in `.svg`, else PNG), to see how it joins. It must be a different file from `--out`. Output is written all at once: if a write fails, no new file is left behind and an existing one is kept.
@@ -82,7 +82,7 @@ seams are counted separately, so it can exceed the combination count. The checke
 determinism, so a generator that depends on the clock or on random state fails.
 In the checker's table, `mirror-about-seam` counts the seeds (out of those run)
 whose column size-2 equals column 1 (and row size-2 equals row 1), meaning the
-tile is a reflection about its seam; it is informational and does not affect PASS or FAIL.
+tile is a reflection about its seam; it is informational and does not affect PASS or FAIL. With `--periodic` the column is not meaningful (the reflection is about line 0, not about the seam).
 It reports only edge matching and repeatability; a tile can pass and still look
 poor. The examples ignore `--palette`, so the palette rows repeat one result.
 

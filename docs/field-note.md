@@ -12,6 +12,8 @@ Scope: "tileable" here means the tile repeats with no mismatch at the seam. The
 mirroring still leaves a one-pixel doubled line at each join (and, at even
 sizes, down the middle of the tile); see the README.
 
+Added 2026-12-05: loomwork v0.5.0 has `--periodic`, which removes that doubled line; the finding above is kept as written, for the default cloth.
+
     git clone https://github.com/donkamonka17-spec/loomwork clone
     cd clone
 

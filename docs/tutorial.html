@@ -22,9 +22,11 @@ python3 -m pip install Pillow</code></pre>
 
 <h2>2. Make a cloth and see how it joins</h2>
 <pre><code>python3 loomwork.py --seed 5 --palette madder --size 128 --weave twill --preview preview.png --out cloth.png</code></pre>
-<p><code>cloth.png</code> is the tile. <code>preview.png</code> is the same tile repeated 2x2, twice the side length, so you can look at the joins. The same seed and options give the same pixels. Mirroring makes opposite edges identical, which leaves a doubled line of pixels at each join; that is a known limit and is in the README.</p>
+<p><code>cloth.png</code> is the tile. <code>preview.png</code> is the same tile repeated 2x2, twice the side length, so you can look at the joins. The same seed and options give the same pixels. Mirroring makes opposite edges identical, which leaves a doubled line of pixels at each join in the default cloth (a known limit). Add <code>--periodic</code> for a tile that has no doubled line at the joins; it is still mirror-symmetric inside the tile, and the same seed gives a different cloth.</p>
 <p>Weaves are <code>twill</code>, <code>basket</code>, <code>mixed</code>, or <code>auto</code> (the default; the seed picks one).</p>
 
+<p>To see the periodic tile and how it joins:</p>
+<pre><code>python3 loomwork.py --seed 5 --palette madder --size 128 --weave twill --periodic --preview preview_periodic.png --out cloth_periodic.png</code></pre>
 <h2>3. Choose the colours</h2>
 <pre><code>python3 loomwork.py --seed 5 --palette moss --out a.png
 python3 loomwork.py --seed 5 --palette "#102030,#a0b0c0,#ff8800" --out b.png
@@ -43,7 +45,7 @@ python3 loomwork.py --seed 5 --palette-from some_picture.png --out c.png</code><
 <pre><code>tools/selfcheck.sh</code></pre>
 <p>About 7 seconds on the machine used for the test: it regenerates the gallery, compares pixels and runs a reduced tiling check. It prints PASS or FAIL.</p>
 <pre><code>python3 -I tools/check_tiling.py</code></pre>
-<p>The full check: 600 combinations of size, palette and seed. It takes a couple of minutes. Add <code>--weave basket</code> (or twill, mixed) to check one weave. Exit code 0 means every seam matches and every pair of runs is identical; 1 means a failure was found.</p>
+<p>The full check: 600 combinations of size, palette and seed. It takes a couple of minutes. Add <code>--weave basket</code> (or twill, mixed) to check one weave. Exit code 0 means every seam matches and every pair of runs is identical; 1 means a failure was found. Add <code>--periodic</code> to check periodic tiles instead: the check then compares the last line with line 1 and checks the middle line's mirror.</p>
 <p>The README also shows how to point the checker at a generator of your own, with three small examples in <code>tools/examples</code>.</p>
 
 <p><a href="index.html">Gallery</a> · <a href="checking.html">Checking a small tile generator</a> · <a href="https://github.com/donkamonka17-spec/loomwork">loomwork on GitHub</a></p>

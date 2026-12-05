@@ -15,6 +15,7 @@ Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG
 - `--strength X`  slope scale for `--normal`, above 0 up to 100 (default 4); larger is steeper. Not valid numbers (nan, inf, 0, negative) are refused.
 - `--roughness FILE`, `--rough-range LO HI`  also write an 8-bit grayscale roughness map (PNG) from the same height field as `--normal`: raised threads get LO, recessed ones HI, linear between (0 to 1, LO <= HI, default 0.45 0.9). The height is a simple model of the weave, not real cloth geometry, so the values are a plausible starting point, not measurements.
 - `--ao FILE`, `--ao-radius R`  also write an 8-bit grayscale cavity map (PNG, a simple ambient-occlusion style term): a pixel lying below the average of its (2R+1) by (2R+1) neighbourhood is darkened in proportion to the depth, others stay white; R is 1 to 16 (default 2) and must fit inside the size. Same height model, so it is an approximation of shading in the weave, not a light simulation.
+- `--height FILE`  also write an 8-bit grayscale height map (PNG) of the same height field the other maps use: the model's integer height 0 to 64 maps to grey 0 to 255 (fixed scale, not stretched to the picture's own darkest and brightest), so a flat cloth gives one constant grey. Tiles exactly. A model of the weave, not real geometry.
 
 Both maps wrap around the edges, so each tiles exactly (checked by comparing a 3x3 tiling of the height field with the single map; like `--normal` they are not mirror-symmetric, so the equal-edges test does not apply). A flat height gives a constant map, the same flags give the same bytes, and they combine with `--normal`, `--preview` and an SVG `--out`. They are refused with `--sheet`, with a `.svg` name, with an empty name, and when two output names are the same file. The default output is unchanged. Like `--normal`, they are slow at large sizes (pure Python).
 
@@ -54,7 +55,7 @@ Older versions are untested.
 
 `python3 -W error::DeprecationWarning -I tools/test_normal.py` tests `--normal` (ran OK on Pillow 12.1.1, and in-process on 13.0.0).
 
-`python3 -W error::DeprecationWarning -I tools/test_maps.py` tests `--roughness` and `--ao`.
+`python3 -W error::DeprecationWarning -I tools/test_maps.py` tests `--roughness`, `--ao` and `--height`.
 
 For a quick check (about 7 seconds on the machine used for the test), run `tools/selfcheck.sh`. It regenerates
 the gallery, compares the pixels, and runs a reduced tiling check. It prints

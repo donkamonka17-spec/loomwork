@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for --roughness / --ao. Run: python3 -I -W error::DeprecationWarning tools/test_maps.py
+"""Tests for --roughness / --ao / --height. Run: python3 -I -W error::DeprecationWarning tools/test_maps.py
 Temporary files go under TMPDIR (or the system temp location) and are removed."""
 import os, subprocess, sys, tempfile, unittest
 from PIL import Image
@@ -46,7 +46,7 @@ class T(unittest.TestCase):
                 h = height(5, size, per)
                 big = [row * 3 for row in h] * 3
                 box = (size, size, 2 * size, 2 * size)
-                for fn in (loomwork.roughness_map, lambda x: loomwork.ao_map(x, 2),
+                for fn in (loomwork.roughness_map, loomwork.height_map, lambda x: loomwork.ao_map(x, 2),
                            lambda x: loomwork.ao_map(x, 5)):
                     self.assertEqual(fn(h).tobytes(), fn(big).crop(box).tobytes())
 
@@ -55,6 +55,21 @@ class T(unittest.TestCase):
             h = loomwork.height_field([[v] * 12 for _ in range(12)])
             self.assertEqual(len(set(loomwork.roughness_map(h).tobytes())), 1)
             self.assertEqual(set(loomwork.ao_map(h).tobytes()), {255})
+
+    def test_height_map(self):
+        self.make("--height", self.p("h.png"), "--roughness", self.p("r.png"),
+                  "--ao", self.p("a.png"), "--normal", self.p("n.png"))
+        im = Image.open(self.p("h.png"))
+        self.assertEqual((im.mode, im.size), ("L", (64, 64)))
+        h = height(3, 64, False)
+        want = bytes((v * 255 + 32) // 64 for r in h for v in r)
+        self.assertEqual(im.tobytes(), want)
+        self.assertGreater(len(set(want)), 1)
+        self.assertEqual(set(loomwork.height_map([[0] * 9] * 9).tobytes()), {0})
+        self.assertEqual(set(loomwork.height_map([[64] * 9] * 9).tobytes()), {255})
+        a = open(self.p("h.png"), "rb").read()
+        self.make("--height", self.p("h.png"))
+        self.assertEqual(a, open(self.p("h.png"), "rb").read())
 
     def test_range(self):
         self.make("--roughness", self.p("r.png"), "--rough-range", "0.2", "0.6")
@@ -74,6 +89,8 @@ class T(unittest.TestCase):
         for bad in ("0", "-1", "17", "x", "1.5"):
             r = run("--out", self.p("x.png"), "--ao", self.p("y.png"), "--ao-radius", bad)
             self.assertEqual(r.returncode, 2, bad)
+        r = run("--out", self.p("x.png"), "--ao-radius", "99")  # only checked with --ao
+        self.assertEqual(r.returncode, 0, r.stderr)
         r = run("--size", "8", "--out", self.p("x.png"), "--ao", self.p("y.png"), "--ao-radius", "5")
         self.assertEqual(r.returncode, 2)
         self.assertFalse(os.path.exists(self.p("y.png")))
@@ -109,6 +126,11 @@ class T(unittest.TestCase):
             ["--out", o, "--roughness", ""], ["--out", o, "--ao", ""],
             ["--out", o, "--roughness", self.p("r.svg")], ["--out", o, "--ao", self.p("a.svg")],
             ["--out", o, "--sheet", "4", "--roughness", x], ["--out", o, "--sheet", "4", "--ao", x],
+            ["--out", o, "--height", o], ["--out", o, "--height", x, "--ao", x],
+            ["--out", o, "--height", x, "--normal", x], ["--out", o, "--height", ""],
+            ["--out", o, "--height", self.p("h.svg")],
+            ["--out", o, "--sheet", "4", "--height", x], ["--out", o, "--height", self.d],
+            ["--out", o, "--height", self.p("nodir/h.png")],
             ["--out", o, "--roughness", self.d], ["--out", o, "--ao", self.p("nodir/a.png")],
         ]
         for c in cases:

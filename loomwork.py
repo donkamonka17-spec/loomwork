@@ -130,9 +130,10 @@ def _weave(seed, palette, size, weave, periodic):
 
 
 def height_field(over):
-    """Integer heights 0..16 from the warp-over flags: the flags (0 or 4),
+    """Integer heights 0..64 from the warp-over flags: the flags (0 or 4),
     softened by a wrapped [1,2,1] x [1,2,1] filter so threads have a rounded
-    profile. A model of the weave, not measured or real geometry."""
+    profile (the two filters sum to 16, so 0..64). A model of the weave, not
+    measured or real geometry."""
     n = len(over)
     h = [[4 * int(v) for v in row] for row in over]
     h = [[row[(x - 1) % n] + 2 * row[x] + row[(x + 1) % n] for x in range(n)]
@@ -174,6 +175,19 @@ def roughness_map(height, lo=0.45, hi=0.9):
         for x in range(n):
             # integer arithmetic: exact and the same everywhere
             px[x, y] = h8 - ((h8 - l) * height[y][x] * 2 + 64) // 128
+    return img
+
+
+def height_map(height):
+    """8-bit grey of the height grid, scaled so 0 -> 0 and 64 -> 255 (the
+    full range of the model, not stretched to the picture's own min and
+    max). Integer arithmetic; wrapped input gives an exactly tiling map."""
+    n = len(height)
+    img = Image.new("L", (n, n))
+    px = img.load()
+    for y in range(n):
+        for x in range(n):
+            px[x, y] = (height[y][x] * 255 + 32) // 64
     return img
 
 
@@ -315,6 +329,10 @@ def main():
                         "to tile exactly; not with --sheet")
     p.add_argument("--ao-radius", type=int, default=2,
                    help="blur radius in pixels for --ao, 1..16 (default 2)")
+    p.add_argument("--height", metavar="FILE",
+                   help="also write an 8-bit grey height map (PNG) of the "
+                        "same height model (0 to 64 scaled to 0..255, not "
+                        "stretched), built to tile exactly; not with --sheet")
     p.add_argument("--preview", help="also write a 2x2 tiled image here "
                                      "(.svg for SVG, else PNG)")
     p.add_argument("--sheet", type=int, metavar="N",
@@ -337,11 +355,11 @@ def main():
     lo, hi = a.rough_range
     if not (math.isfinite(lo) and math.isfinite(hi) and 0 <= lo <= hi <= 1):
         p.error("--rough-range needs LO and HI with 0 <= LO <= HI <= 1")
-    if not 1 <= a.ao_radius <= 16 or 2 * a.ao_radius + 1 > a.size:
+    if a.ao and (not 1 <= a.ao_radius <= 16 or 2 * a.ao_radius + 1 > a.size):
         p.error("--ao-radius must be 1..16 and fit inside the size "
                 "(2*radius+1 <= size)")
     extras = [("--normal", a.normal), ("--roughness", a.roughness),
-              ("--ao", a.ao)]
+              ("--ao", a.ao), ("--height", a.height)]
     for flag, path in extras:
         if path is None:
             continue
@@ -361,11 +379,11 @@ def main():
                 same = os.path.samefile(p1, p2)
             if same:
                 p.error("%s and %s must be different files" % (f1, f2))
-    for path in (a.out, a.preview, a.normal, a.roughness, a.ao):
+    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.height):
         d = os.path.dirname(path) if path else ""
         if d and not os.path.isdir(d):
             p.error("folder does not exist: " + d)
-    for path in (a.out, a.preview, a.normal, a.roughness, a.ao):
+    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.height):
         if path and os.path.isdir(path):
             p.error("is a folder, not a file: " + path)
     if a.preview and os.path.abspath(a.preview) == os.path.abspath(a.out):
@@ -393,8 +411,10 @@ def main():
         outs = [(img, a.out)]
         if a.normal:
             outs.append((normal_map(height_field(grid), a.strength), a.normal))
-        if a.roughness or a.ao:
+        if a.roughness or a.ao or a.height:
             hf = height_field(grid)
+            if a.height:
+                outs.append((height_map(hf), a.height))
             if a.roughness:
                 outs.append((roughness_map(hf, lo, hi), a.roughness))
             if a.ao:

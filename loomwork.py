@@ -36,6 +36,24 @@ def parse_palette(text):
     return parts
 
 
+def palette_from_image(path, n=5):
+    """Up to n dominant colours of an image file as #rrggbb, dark to light."""
+    try:
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((128, 128), Image.BOX)
+            q = im.quantize(colors=n, method=Image.MEDIANCUT)
+            pal = q.getpalette()
+            used = sorted({i for _, i in q.getcolors()})
+    except (OSError, ValueError, Image.DecompressionBombError) as e:
+        raise ValueError("cannot read an image from %s: %s" % (path, e))
+    cols = sorted({tuple(pal[3 * i:3 * i + 3]) for i in used},
+                  key=lambda c: (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], c))
+    if len(cols) < 2:
+        raise ValueError("%s has fewer than 2 distinct colours" % path)
+    return ["#%02x%02x%02x" % c for c in cols]
+
+
 def preview(img):
     """The cloth repeated 2x2, to show how it joins."""
     w, h = img.size
@@ -174,8 +192,12 @@ def sheet(seed, palette, size, n, weave="auto"):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--palette", default="indigo",
-                   help="name or 2-5 comma-separated #rrggbb colours")
+    p.add_argument("--palette", default=None,
+                   help="name or 2-5 comma-separated #rrggbb colours "
+                        "(default indigo)")
+    p.add_argument("--palette-from", metavar="IMAGE",
+                   help="take up to 5 dominant colours from an image file "
+                        "instead of --palette; prints the colours chosen")
     p.add_argument("--size", type=int, default=256)
     p.add_argument("--weave", choices=[w for w, _ in WEAVES], default="auto",
                    help="pattern family: auto (the seed picks one, the "
@@ -189,8 +211,13 @@ def main():
                    help="write a contact sheet of N cloths (1..%d), seeds "
                         "--seed to --seed+N-1, instead of one cloth" % SHEET_MAX)
     a = p.parse_args()
+    if a.palette is not None and a.palette_from is not None:
+        p.error("use either --palette or --palette-from, not both")
     try:
-        pal = parse_palette(a.palette)
+        if a.palette_from is not None:
+            pal = palette_from_image(a.palette_from)
+        else:
+            pal = parse_palette(a.palette if a.palette is not None else "indigo")
     except ValueError as e:
         p.error(str(e))
     if not 8 <= a.size <= 4096:
@@ -217,6 +244,8 @@ def main():
         if max(gap + cols * (cw + gap), gap + rows * (ch + gap)) > SHEET_SIDE_MAX:
             p.error("sheet would be wider or taller than %d pixels; "
                     "use a smaller --size or --sheet" % SHEET_SIDE_MAX)
+    if a.palette_from is not None:
+        print("palette: " + ",".join(pal))
     # plain save: no text chunks, no timestamps
     if a.sheet is not None:
         outs = [(sheet(a.seed, pal, a.size, a.sheet, a.weave), a.out)]

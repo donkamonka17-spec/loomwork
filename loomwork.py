@@ -162,6 +162,42 @@ def normal_map(height, strength=4.0):
     return img
 
 
+def roughness_map(height, lo=0.45, hi=0.9):
+    """8-bit grey roughness from the height grid: raised threads get lo,
+    recessed ones hi, linear between. Model values, not measured. A flat
+    height gives one constant grey."""
+    n = len(height)
+    l, h8 = int(math.floor(lo * 255 + 0.5)), int(math.floor(hi * 255 + 0.5))
+    img = Image.new("L", (n, n))
+    px = img.load()
+    for y in range(n):
+        for x in range(n):
+            # integer arithmetic: exact and the same everywhere
+            px[x, y] = h8 - ((h8 - l) * height[y][x] * 2 + 64) // 128
+    return img
+
+
+def ao_map(height, radius=2):
+    """8-bit grey ambient-occlusion-style cavity term: where a pixel lies
+    below the wrapped box-blurred average of its (2r+1)^2 neighbourhood it
+    is darkened, in proportion to the depth (gain 2); at or above the
+    average it is white (255). Wrapped, so the map tiles exactly. A model
+    of the weave, not a light simulation."""
+    n = len(height)
+    w = 2 * radius + 1
+    # separable wrapped box sums, integers
+    rows = [[sum(r[(x + d) % n] for d in range(-radius, radius + 1))
+             for x in range(n)] for r in height]
+    img = Image.new("L", (n, n))
+    px = img.load()
+    for y in range(n):
+        for x in range(n):
+            s = sum(rows[(y + d) % n][x] for d in range(-radius, radius + 1))
+            cav = max(0, s - w * w * height[y][x])
+            px[x, y] = 255 - min(255, (255 * 2 * cav) // (64 * w * w))
+    return img
+
+
 def is_svg(path):
     return path.lower().endswith(".svg")
 
@@ -265,6 +301,20 @@ def main():
     p.add_argument("--strength", type=float, default=4.0,
                    help="slope scale for --normal, above 0 up to 100 "
                         "(default 4)")
+    p.add_argument("--roughness", metavar="FILE",
+                   help="also write an 8-bit grey roughness map (PNG) from "
+                        "the same height model, built to tile exactly; not "
+                        "with --sheet")
+    p.add_argument("--rough-range", type=float, nargs=2, metavar=("LO", "HI"),
+                   default=(0.45, 0.9),
+                   help="roughness of raised and of recessed threads, 0..1, "
+                        "LO <= HI (default 0.45 0.9)")
+    p.add_argument("--ao", metavar="FILE",
+                   help="also write an 8-bit grey cavity / ambient-occlusion "
+                        "style map (PNG) from the same height model, built "
+                        "to tile exactly; not with --sheet")
+    p.add_argument("--ao-radius", type=int, default=2,
+                   help="blur radius in pixels for --ao, 1..16 (default 2)")
     p.add_argument("--preview", help="also write a 2x2 tiled image here "
                                      "(.svg for SVG, else PNG)")
     p.add_argument("--sheet", type=int, metavar="N",
@@ -284,22 +334,38 @@ def main():
         p.error("size must be 8..4096")
     if not (math.isfinite(a.strength) and 0 < a.strength <= 100):
         p.error("strength must be above 0 and at most 100")
-    if a.normal is not None:
-        if not a.normal:
-            p.error("--normal needs a file name")
+    lo, hi = a.rough_range
+    if not (math.isfinite(lo) and math.isfinite(hi) and 0 <= lo <= hi <= 1):
+        p.error("--rough-range needs LO and HI with 0 <= LO <= HI <= 1")
+    if not 1 <= a.ao_radius <= 16 or 2 * a.ao_radius + 1 > a.size:
+        p.error("--ao-radius must be 1..16 and fit inside the size "
+                "(2*radius+1 <= size)")
+    extras = [("--normal", a.normal), ("--roughness", a.roughness),
+              ("--ao", a.ao)]
+    for flag, path in extras:
+        if path is None:
+            continue
+        if not path:
+            p.error("%s needs a file name" % flag)
         if a.sheet is not None:
-            p.error("--normal cannot be used with --sheet")
-        if is_svg(a.normal):
-            p.error("--normal writes PNG only; use a name not ending in .svg")
-        for other in (a.out, a.preview):
-            if other and os.path.abspath(other) == os.path.abspath(a.normal):
-                p.error("--normal must be a different file from --out and "
-                        "--preview")
-    for path in (a.out, a.preview, a.normal):
+            p.error("%s cannot be used with --sheet" % flag)
+        if is_svg(path):
+            p.error("%s writes PNG only; use a name not ending in .svg"
+                    % flag)
+    named = [("--out", a.out), ("--preview", a.preview)] + extras
+    named = [(f, q) for f, q in named if q]
+    for i, (f1, p1) in enumerate(named):
+        for f2, p2 in named[i + 1:]:
+            same = os.path.abspath(p1) == os.path.abspath(p2)
+            if not same and os.path.exists(p1) and os.path.exists(p2):
+                same = os.path.samefile(p1, p2)
+            if same:
+                p.error("%s and %s must be different files" % (f1, f2))
+    for path in (a.out, a.preview, a.normal, a.roughness, a.ao):
         d = os.path.dirname(path) if path else ""
         if d and not os.path.isdir(d):
             p.error("folder does not exist: " + d)
-    for path in (a.out, a.preview, a.normal):
+    for path in (a.out, a.preview, a.normal, a.roughness, a.ao):
         if path and os.path.isdir(path):
             p.error("is a folder, not a file: " + path)
     if a.preview and os.path.abspath(a.preview) == os.path.abspath(a.out):
@@ -327,6 +393,12 @@ def main():
         outs = [(img, a.out)]
         if a.normal:
             outs.append((normal_map(height_field(grid), a.strength), a.normal))
+        if a.roughness or a.ao:
+            hf = height_field(grid)
+            if a.roughness:
+                outs.append((roughness_map(hf, lo, hi), a.roughness))
+            if a.ao:
+                outs.append((ao_map(hf, a.ao_radius), a.ao))
     if a.preview and a.sheet is None:
         outs.append((preview(img), a.preview))
     # write every file under a temporary name first, then move them into

@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Tests for --roughness / --ao. Run: python3 -I -W error::DeprecationWarning tools/test_maps.py
+Temporary files go under TMPDIR (or the system temp location) and are removed."""
+import os, subprocess, sys, tempfile, unittest
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GEN = os.path.join(ROOT, "loomwork.py")
+sys.path.insert(0, ROOT)
+import loomwork  # noqa: E402
+
+
+def run(*args):
+    return subprocess.run([sys.executable, "-W", "error::DeprecationWarning",
+                           "-I", GEN] + list(args), capture_output=True, text=True)
+
+
+def height(seed, size, per):
+    _, g = loomwork._weave(seed, loomwork.PALETTES["indigo"], size, "auto", per)
+    return loomwork.height_field(g)
+
+
+class T(unittest.TestCase):
+    def setUp(self):
+        self._d = tempfile.TemporaryDirectory(prefix="maps_tmp")
+        self.d = self._d.name
+    def tearDown(self):
+        self._d.cleanup()
+    def p(self, n):
+        return os.path.join(self.d, n)
+    def make(self, *extra, seed=3, size=64):
+        r = run("--seed", str(seed), "--size", str(size), "--out", self.p("c.png"), *extra)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_grayscale_and_size(self):
+        self.make("--roughness", self.p("r.png"), "--ao", self.p("a.png"))
+        for f in ("r.png", "a.png"):
+            im = Image.open(self.p(f))
+            self.assertEqual((im.mode, im.size), ("L", (64, 64)))
+        self.assertGreater(len(set(Image.open(self.p("r.png")).tobytes())), 1)
+        self.assertGreater(len(set(Image.open(self.p("a.png")).tobytes())), 1)
+
+    def test_exact_wrap_3x3(self):
+        for per in (False, True):
+            for size in (16, 17):
+                h = height(5, size, per)
+                big = [row * 3 for row in h] * 3
+                box = (size, size, 2 * size, 2 * size)
+                for fn in (loomwork.roughness_map, lambda x: loomwork.ao_map(x, 2),
+                           lambda x: loomwork.ao_map(x, 5)):
+                    self.assertEqual(fn(h).tobytes(), fn(big).crop(box).tobytes())
+
+    def test_flat_is_constant(self):
+        for v in (False, True):
+            h = loomwork.height_field([[v] * 12 for _ in range(12)])
+            self.assertEqual(len(set(loomwork.roughness_map(h).tobytes())), 1)
+            self.assertEqual(set(loomwork.ao_map(h).tobytes()), {255})
+
+    def test_range(self):
+        self.make("--roughness", self.p("r.png"), "--rough-range", "0.2", "0.6")
+        vals = set(Image.open(self.p("r.png")).tobytes())
+        self.assertGreaterEqual(min(vals), 51); self.assertLessEqual(max(vals), 153)
+        self.make("--roughness", self.p("r2.png"), "--rough-range", "0.5", "0.5")
+        self.assertEqual(set(Image.open(self.p("r2.png")).tobytes()), {128})
+        for bad in (("0.6", "0.2"), ("-0.1", "0.5"), ("0", "1.5"), ("nan", "1"), ("a", "b")):
+            r = run("--out", self.p("x.png"), "--roughness", self.p("y.png"), "--rough-range", *bad)
+            self.assertEqual(r.returncode, 2, bad)
+            self.assertFalse(os.path.exists(self.p("y.png")))
+
+    def test_ao_radius(self):
+        self.make("--ao", self.p("a2.png"), "--ao-radius", "2")
+        self.make("--ao", self.p("a6.png"), "--ao-radius", "6")
+        self.assertNotEqual(open(self.p("a2.png"), "rb").read(), open(self.p("a6.png"), "rb").read())
+        for bad in ("0", "-1", "17", "x", "1.5"):
+            r = run("--out", self.p("x.png"), "--ao", self.p("y.png"), "--ao-radius", bad)
+            self.assertEqual(r.returncode, 2, bad)
+        r = run("--size", "8", "--out", self.p("x.png"), "--ao", self.p("y.png"), "--ao-radius", "5")
+        self.assertEqual(r.returncode, 2)
+        self.assertFalse(os.path.exists(self.p("y.png")))
+
+    def test_deterministic_and_default_unchanged(self):
+        self.make("--roughness", self.p("r.png"), "--ao", self.p("a.png"))
+        first = [open(self.p(f), "rb").read() for f in ("c.png", "r.png", "a.png")]
+        self.make("--roughness", self.p("r.png"), "--ao", self.p("a.png"))
+        self.assertEqual(first, [open(self.p(f), "rb").read() for f in ("c.png", "r.png", "a.png")])
+        self.make()
+        self.assertEqual(first[0], open(self.p("c.png"), "rb").read())
+
+    def test_combine_with_normal(self):
+        self.make("--normal", self.p("n.png"), "--roughness", self.p("r.png"), "--ao", self.p("a.png"),
+                  "--preview", self.p("pv.png"))
+        self.make("--normal", self.p("n2.png"))
+        self.assertEqual(open(self.p("n.png"), "rb").read(), open(self.p("n2.png"), "rb").read())
+        for f in ("r.png", "a.png", "pv.png"):
+            self.assertTrue(os.path.exists(self.p(f)))
+        # svg out is fine alongside the PNG maps
+        r = run("--size", "16", "--out", self.p("c.svg"), "--roughness", self.p("r3.png"), "--ao", self.p("a3.png"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_refusals(self):
+        o, x = self.p("o.png"), self.p("x.png")
+        cases = [
+            ["--out", o, "--roughness", o], ["--out", o, "--ao", o],
+            ["--out", o, "--roughness", x, "--ao", x],
+            ["--out", o, "--normal", x, "--ao", x],
+            ["--out", o, "--normal", x, "--roughness", x],
+            ["--out", o, "--preview", x, "--ao", x],
+            ["--out", o, "--ao", self.p("../" + os.path.basename(self.d) + "/o.png")],
+            ["--out", o, "--roughness", ""], ["--out", o, "--ao", ""],
+            ["--out", o, "--roughness", self.p("r.svg")], ["--out", o, "--ao", self.p("a.svg")],
+            ["--out", o, "--sheet", "4", "--roughness", x], ["--out", o, "--sheet", "4", "--ao", x],
+            ["--out", o, "--roughness", self.d], ["--out", o, "--ao", self.p("nodir/a.png")],
+        ]
+        for c in cases:
+            r = run(*c)
+            self.assertEqual(r.returncode, 2, c)
+            self.assertTrue(r.stderr.strip(), c)
+        for f in ("o.png", "x.png", "r.svg", "a.svg"):
+            self.assertFalse(os.path.exists(self.p(f)), f)
+
+    def test_same_file_via_link(self):
+        self.make()
+        os.link(self.p("c.png"), self.p("hard.png"))
+        r = run("--out", self.p("c.png"), "--ao", self.p("hard.png"))
+        self.assertEqual(r.returncode, 2); self.assertIn("different", r.stderr)
+
+if __name__ == "__main__":
+    unittest.main()

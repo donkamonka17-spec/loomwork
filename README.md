@@ -13,6 +13,10 @@ Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG
 - `--out FILE`  where to write the image (required). A name ending in `.svg` (any case) writes SVG; any other name writes PNG
 - `--normal FILE`  also write a tangent-space normal map (PNG, RGB, z up) of the same cloth, for use as a texture in a renderer or game engine. Convention: red grows to the right, green grows towards the top of the image (+Y up, as in OpenGL), blue is up; a flat area is (128, 128, 255). The height behind it is a simple model of the weave (threads that are over are raised, softened by a small wrapped filter), not measured or real cloth geometry, and it ignores the colours and the stitch accent. The slopes are central differences that wrap around the edges, so the map is exactly the map of the tiled cloth and the tiles join without a jump in direction (it is not mirror-symmetric, so the equal-edges test does not apply to it). It works with `--weave` and `--periodic`; it is refused with `--sheet`, with a `.svg` name, and when the name equals `--out` or `--preview`. Same flags give the same bytes, and `--out` is unchanged by it. Vectors have unit length to within quantisation (checked: worst error 1.52/255 over 6 seeds at size 64). A 1024-pixel map took about 1.5 s here; large sizes are slow (pure Python).
 - `--strength X`  slope scale for `--normal`, above 0 up to 100 (default 4); larger is steeper. Not valid numbers (nan, inf, 0, negative) are refused.
+- `--roughness FILE`, `--rough-range LO HI`  also write an 8-bit grayscale roughness map (PNG) from the same height field as `--normal`: raised threads get LO, recessed ones HI, linear between (0 to 1, LO <= HI, default 0.45 0.9). The height is a simple model of the weave, not real cloth geometry, so the values are a plausible starting point, not measurements.
+- `--ao FILE`, `--ao-radius R`  also write an 8-bit grayscale cavity map (PNG, a simple ambient-occlusion style term): a pixel lying below the average of its (2R+1) by (2R+1) neighbourhood is darkened in proportion to the depth, others stay white; R is 1 to 16 (default 2) and must fit inside the size. Same height model, so it is an approximation of shading in the weave, not a light simulation.
+
+Both maps wrap around the edges, so each tiles exactly (checked by comparing a 3x3 tiling of the height field with the single map; like `--normal` they are not mirror-symmetric, so the equal-edges test does not apply). A flat height gives a constant map, the same flags give the same bytes, and they combine with `--normal`, `--preview` and an SVG `--out`. They are refused with `--sheet`, with a `.svg` name, with an empty name, and when two output names are the same file. The default output is unchanged. Like `--normal`, they are slow at large sizes (pure Python).
 
 - `--preview FILE`  also write the cloth repeated 2x2 (twice the side length; SVG if the name ends in `.svg`, else PNG), to see how it joins. It must be a different file from `--out`. Output is written all at once: if a write fails, no new file is left behind and an existing one is kept.
 
@@ -49,6 +53,8 @@ on Pillow 10.4.0, 11.3.0 and 13.0.0 (Python 3.12), and locally on Pillow 12.1.1.
 Older versions are untested.
 
 `python3 -W error::DeprecationWarning -I tools/test_normal.py` tests `--normal` (ran OK on Pillow 12.1.1, and in-process on 13.0.0).
+
+`python3 -W error::DeprecationWarning -I tools/test_maps.py` tests `--roughness` and `--ao`.
 
 For a quick check (about 7 seconds on the machine used for the test), run `tools/selfcheck.sh`. It regenerates
 the gallery, compares the pixels, and runs a reduced tiling check. It prints

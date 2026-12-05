@@ -90,6 +90,31 @@ def build(seed, palette, size):
     return img
 
 
+def is_svg(path):
+    return path.lower().endswith(".svg")
+
+
+def to_svg(img):
+    """SVG text: one rect per horizontal run of same-coloured pixels."""
+    w, h = img.size
+    data = img.tobytes()
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" '
+             'viewBox="0 0 %d %d" shape-rendering="crispEdges">' % (w, h, w, h)]
+    for y in range(h):
+        row = data[y * w * 3:(y + 1) * w * 3]
+        x = 0
+        while x < w:
+            c = row[x * 3:x * 3 + 3]
+            e = x + 1
+            while e < w and row[e * 3:e * 3 + 3] == c:
+                e += 1
+            parts.append('<rect x="%d" y="%d" width="%d" height="1" '
+                         'fill="#%02x%02x%02x"/>' % (x, y, e - x, c[0], c[1], c[2]))
+            x = e
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
 SHEET_MAX = 64      # most tiles on one sheet
 SHEET_SIDE_MAX = 16384  # longest allowed side of a sheet, in pixels
 
@@ -132,8 +157,11 @@ def main():
     p.add_argument("--palette", default="indigo",
                    help="name or 2-5 comma-separated #rrggbb colours")
     p.add_argument("--size", type=int, default=256)
-    p.add_argument("--out", required=True)
-    p.add_argument("--preview", help="also write a 2x2 tiled PNG here")
+    p.add_argument("--out", required=True,
+                   help="output file; a name ending in .svg writes SVG, "
+                        "anything else PNG")
+    p.add_argument("--preview", help="also write a 2x2 tiled image here "
+                                     "(.svg for SVG, else PNG)")
     p.add_argument("--sheet", type=int, metavar="N",
                    help="write a contact sheet of N cloths (1..%d), seeds "
                         "--seed to --seed+N-1, instead of one cloth" % SHEET_MAX)
@@ -160,6 +188,8 @@ def main():
             p.error("--sheet needs a seed of 0 or more")
         if a.preview:
             p.error("--preview cannot be used with --sheet")
+        if is_svg(a.out):
+            p.error("--sheet writes PNG only; use an --out not ending in .svg")
         cols, rows, cw, ch, gap = sheet_layout(a.sheet, a.size, a.seed)
         if max(gap + cols * (cw + gap), gap + rows * (ch + gap)) > SHEET_SIDE_MAX:
             p.error("sheet would be wider or taller than %d pixels; "
@@ -181,7 +211,10 @@ def main():
                                        dir=os.path.dirname(path) or ".")
             tmps.append((tmp, path))
             with os.fdopen(fd, "wb") as f:
-                im.save(f, format="PNG")
+                if is_svg(path):
+                    f.write(to_svg(im).encode("ascii"))
+                else:
+                    im.save(f, format="PNG")
         mask = os.umask(0)
         os.umask(mask)
         for tmp, path in tmps:

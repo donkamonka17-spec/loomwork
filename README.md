@@ -1,14 +1,14 @@
 # loomwork
 
-Weaves a small square of woven, quilt-like cloth and saves it as a PNG.
+Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG.
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png
 
 - `--seed N`    whole number (default 0); same seed and options give the same file, byte for byte; a negative seed is treated as its absolute value (checked only for -5 against 5)
 - `--palette`   indigo (default), madder, moss, ember or slate (lowercase); or your own 2 to 5 colours as `#rrggbb` separated by commas, all different, e.g. `--palette "#102030,#a0b0c0,#ff8800"`
 - `--size S`    side length in pixels, 8 to 4096 (default 256)
-- `--out FILE`  where to write the PNG (required)
-- `--preview FILE`  also write the cloth repeated 2x2 (twice the side length), to see how it joins. It must be a different file from `--out`. Output is written all at once: if a write fails, no new file is left behind and an existing one is kept.
+- `--out FILE`  where to write the image (required). A name ending in `.svg` (any case) writes SVG; any other name writes PNG
+- `--preview FILE`  also write the cloth repeated 2x2 (twice the side length; SVG if the name ends in `.svg`, else PNG), to see how it joins. It must be a different file from `--out`. Output is written all at once: if a write fails, no new file is left behind and an existing one is kept.
 
 - `--sheet N`   instead of one cloth, write a contact sheet of N cloths (1 to 64) in a grid: seeds `--seed` to `--seed+N-1`, same palette and size, with the seed printed under each tile. `--seed` must be 0 or more, `--preview` cannot be combined with it, and the sheet may not exceed 16384 pixels on a side. Same flags give the same file; each tile is pixel-identical to the cloth made with that seed alone (the tile sits inside a light margin; the printed label uses Pillow's built-in font, so the label pixels may differ on other Pillow versions).
 
@@ -16,6 +16,13 @@ Weaves a small square of woven, quilt-like cloth and saves it as a PNG.
     cmp sheet.png samples/sheet_madder_01-06.png
 
 `samples/sheet_madder_01-06.png` is that command's output (seeds 1 to 6, madder, 128 pixels per tile).
+
+SVG output has one `<rect>` per horizontal run of same-coloured pixels, `shape-rendering="crispEdges"`, and no comments, metadata or generator tags. Same flags give the same bytes, and drawn at 1x it has the same pixels as the PNG. `--sheet` writes PNG only. SVG files are much larger than the PNG (about 31 KB for a 32-pixel cloth), so keep `--size` small (a 4096-pixel SVG is about 10 MB).
+
+    python3 loomwork.py --seed 1 --palette madder --size 32 --out cloth.svg
+    cmp cloth.svg samples/sample_01_32.svg
+
+`tools/svgcheck.py` checks the 12 gallery cloths this way (rerun gives identical bytes; a small built-in rasteriser draws the rects and compares them with the PNG pixels; it regenerates its own SVGs and does not read the committed sample); `tools/selfcheck.sh` runs it too.
 
 The cloth is mirrored left-right and top-bottom, so opposite edges are
 identical. Placed side by side, tiles join without a colour jump, but the

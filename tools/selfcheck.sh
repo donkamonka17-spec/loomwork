@@ -98,6 +98,13 @@ with tempfile.TemporaryDirectory(prefix="selfcheck") as tmp:
             if sheet.crop((x, y, x + 64, y + 64)).tobytes() != pixels(out)[2]:
                 bad.append("sheet: tile for seed %d differs" % (1 + i))
     print("sheet: checked")
+    # 4. SVG output (loomwork.py only): reruns identical, rects rasterise to the PNG
+    if os.path.basename(gen) == "loomwork.py":
+        r = subprocess.run([sys.executable, "-I", os.path.join("tools", "svgcheck.py")],
+                           capture_output=True, text=True)
+        print("svg: " + ("checked" if r.returncode == 0 else "FAILED"))
+        if r.returncode != 0:
+            bad.append("svg check failed (run tools/svgcheck.py)")
 
 for b in bad[:10]:
     print("  -", b)

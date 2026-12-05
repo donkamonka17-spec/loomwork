@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """loomwork: tileable, mirror-symmetric woven/quilt-style PNGs."""
 import argparse
+from array import array
+from itertools import accumulate, repeat
+from operator import add, mul, sub
 import tempfile
 import math
 import os
@@ -135,11 +138,16 @@ def height_field(over):
     profile (the two filters sum to 16, so 0..64). A model of the weave, not
     measured or real geometry."""
     n = len(over)
-    h = [[4 * int(v) for v in row] for row in over]
-    h = [[row[(x - 1) % n] + 2 * row[x] + row[(x + 1) % n] for x in range(n)]
-         for row in h]
-    return [[h[(y - 1) % n][x] + 2 * h[y][x] + h[(y + 1) % n][x]
-             for x in range(n)] for y in range(n)]
+    h = []
+    for row in over:
+        r = [4 * int(v) for v in row]
+        h.append(list(map(add, map(add, r[-1:] + r[:-1], map(mul, repeat(2), r)),
+                          r[1:] + r[:1])))
+    out = []
+    for y in range(n):
+        out.append(list(map(add, map(add, h[y - 1], map(mul, repeat(2), h[y])),
+                            h[(y + 1) % n])))
+    return out
 
 
 def normal_map(height, strength=4.0):
@@ -199,17 +207,33 @@ def ao_map(height, radius=2):
     of the weave, not a light simulation."""
     n = len(height)
     w = 2 * radius + 1
-    # separable wrapped box sums, integers
-    rows = [[sum(r[(x + d) % n] for d in range(-radius, radius + 1))
-             for x in range(n)] for r in height]
-    img = Image.new("L", (n, n))
-    px = img.load()
+    w2 = w * w
+    # Exact integer form of the (2r+1)^2 wrapped box sum, done at C speed
+    # with map/accumulate over whole rows: a horizontal running sum on each
+    # wrapped row, then a vertical running sum that adds the row entering
+    # the window and subtracts the one leaving it.
+    hs = []
+    for r in height:
+        pre = [0]
+        pre.extend(accumulate(r[-radius:] + r + r[:radius]))
+        hs.append(array("i", map(sub, pre[w:], pre)))
+    lo = min(map(min, height))
+    span = w2 * (max(map(max, height)) - lo)
+    # d = box sum - w*w*height lies in -span..span; d >= 0 is the cavity
+    # depth. Index 0..span for the table, negative d wraps to the white tail.
+    tbl = [255 - min(255, (255 * 2 * d) // (64 * w2)) for d in range(span + 1)]
+    tbl.extend([255] * (span + 1))
+    get = tbl.__getitem__
+    cur = [0] * n
+    for d in range(-radius, radius + 1):
+        cur = list(map(add, cur, hs[d % n]))
+    out = bytearray()
     for y in range(n):
-        for x in range(n):
-            s = sum(rows[(y + d) % n][x] for d in range(-radius, radius + 1))
-            cav = max(0, s - w * w * height[y][x])
-            px[x, y] = 255 - min(255, (255 * 2 * cav) // (64 * w * w))
-    return img
+        if y:
+            cur = list(map(add, cur, map(sub, hs[(y + radius) % n],
+                                         hs[(y - radius - 1) % n])))
+        out += bytes(map(get, map(sub, cur, map(mul, repeat(w2), height[y]))))
+    return Image.frombytes("L", (n, n), bytes(out))
 
 
 def is_svg(path):

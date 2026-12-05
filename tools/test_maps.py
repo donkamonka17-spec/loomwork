@@ -20,6 +20,18 @@ def height(seed, size, per):
     return loomwork.height_field(g)
 
 
+def slow_ao(h, r):
+    """Slow reference for ao_map: direct wrapped (2r+1)^2 sum per pixel."""
+    n, w = len(h), 2 * r + 1
+    out = bytearray()
+    for y in range(n):
+        for x in range(n):
+            s = sum(h[(y + dy) % n][(x + dx) % n] for dy in range(-r, r + 1) for dx in range(-r, r + 1))
+            cav = max(0, s - w * w * h[y][x])
+            out.append(255 - min(255, (255 * 2 * cav) // (64 * w * w)))
+    return bytes(out)
+
+
 class T(unittest.TestCase):
     def setUp(self):
         self._d = tempfile.TemporaryDirectory(prefix="maps_tmp")
@@ -49,6 +61,14 @@ class T(unittest.TestCase):
                 for fn in (loomwork.roughness_map, loomwork.height_map, lambda x: loomwork.ao_map(x, 2),
                            lambda x: loomwork.ao_map(x, 5)):
                     self.assertEqual(fn(h).tobytes(), fn(big).crop(box).tobytes())
+
+    def test_ao_matches_slow_reference(self):
+        for per in (False, True):
+            for size, seed, rad in ((16, 1, 1), (17, 5, 2), (33, 2, 5), (33, 4, 16), (64, 0, 2), (65, 3, 7)):
+                h = height(seed, size, per)
+                self.assertEqual(loomwork.ao_map(h, rad).tobytes(), slow_ao(h, rad), (per, size, rad))
+        flat = loomwork.height_field([[True] * 12 for _ in range(12)])
+        self.assertEqual(loomwork.ao_map(flat, 3).tobytes(), slow_ao(flat, 3))
 
     def test_flat_is_constant(self):
         for v in (False, True):

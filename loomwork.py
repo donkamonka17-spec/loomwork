@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """loomwork: tileable, mirror-symmetric woven/quilt-style PNGs."""
 import argparse
+import os
 import random
 from PIL import Image
 
@@ -100,6 +101,10 @@ def main():
         p.error(str(e))
     if not 8 <= a.size <= 4096:
         p.error("size must be 8..4096")
+    for path in (a.out, a.preview):
+        d = os.path.dirname(path) if path else ""
+        if d and not os.path.isdir(d):
+            p.error("folder does not exist: " + d)
     # plain save: no text chunks, no timestamps
     img = build(a.seed, pal, a.size)
     img.save(a.out, format="PNG")

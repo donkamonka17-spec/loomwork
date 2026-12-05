@@ -5,7 +5,7 @@ Weaves a small square of woven, quilt-like cloth and saves it as a PNG.
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png
 
 - `--seed N`    whole number (default 0); same seed and options give the same file, byte for byte; a negative seed is treated as its absolute value (checked only for -5 against 5)
-- `--palette`   indigo (default), madder, moss, ember or slate; or your own 2 to 5 colours as `#rrggbb` separated by commas, e.g. `--palette "#102030,#a0b0c0,#ff8800"`
+- `--palette`   indigo (default), madder, moss, ember or slate (lowercase); or your own 2 to 5 colours as `#rrggbb` separated by commas, e.g. `--palette "#102030,#a0b0c0,#ff8800"`
 - `--size S`    side length in pixels, 8 to 4096 (default 256)
 - `--out FILE`  where to write the PNG (required)
 - `--preview FILE`  also write the cloth repeated 2x2 (twice the side length), to see how it joins

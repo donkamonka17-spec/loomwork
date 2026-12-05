@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loomwork gallery</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#212529;background:#f8f9fa}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}
+figure{margin:0}img{max-width:100%;height:auto;display:block}
+figcaption{font-size:.9rem;padding-top:.25rem}
+.tiled{height:384px;background:url(gallery/cloth_01.png);background-size:128px 128px;image-rendering:pixelated}
+code{background:#e9ecef;padding:0 .2rem}
+</style>
+</head>
+<body>
+<h1>loomwork gallery</h1>
+<p>Twelve woven cloths from a small seeded generator. Each image is 256 by 256 pixels. Opposite edges match, so a cloth can be repeated without a jump.</p>
+<div class="grid">
+<figure><img src="gallery/cloth_01.png" width="256" height="256" alt="woven cloth, seed 1, indigo palette"><figcaption>seed 1, indigo</figcaption></figure>
+<figure><img src="gallery/cloth_02.png" width="256" height="256" alt="woven cloth, seed 2, madder palette"><figcaption>seed 2, madder</figcaption></figure>
+<figure><img src="gallery/cloth_03.png" width="256" height="256" alt="woven cloth, seed 3, moss palette"><figcaption>seed 3, moss</figcaption></figure>
+<figure><img src="gallery/cloth_04.png" width="256" height="256" alt="woven cloth, seed 4, ember palette"><figcaption>seed 4, ember</figcaption></figure>
+<figure><img src="gallery/cloth_05.png" width="256" height="256" alt="woven cloth, seed 5, slate palette"><figcaption>seed 5, slate</figcaption></figure>
+<figure><img src="gallery/cloth_06.png" width="256" height="256" alt="woven cloth, seed 6, indigo palette"><figcaption>seed 6, indigo</figcaption></figure>
+<figure><img src="gallery/cloth_07.png" width="256" height="256" alt="woven cloth, seed 7, madder palette"><figcaption>seed 7, madder</figcaption></figure>
+<figure><img src="gallery/cloth_08.png" width="256" height="256" alt="woven cloth, seed 8, moss palette"><figcaption>seed 8, moss</figcaption></figure>
+<figure><img src="gallery/cloth_09.png" width="256" height="256" alt="woven cloth, seed 9, ember palette"><figcaption>seed 9, ember</figcaption></figure>
+<figure><img src="gallery/cloth_10.png" width="256" height="256" alt="woven cloth, seed 10, slate palette"><figcaption>seed 10, slate</figcaption></figure>
+<figure><img src="gallery/cloth_11.png" width="256" height="256" alt="woven cloth, seed 11, indigo palette"><figcaption>seed 11, indigo</figcaption></figure>
+<figure><img src="gallery/cloth_12.png" width="256" height="256" alt="woven cloth, seed 12, madder palette"><figcaption>seed 12, madder</figcaption></figure>
+</div>
+<h2>Repeated</h2>
+<p>Seed 1, shown at half size and repeated:</p>
+<div class="tiled" role="img" aria-label="seed 1 cloth repeated in a grid"></div>
+<h2>Make your own</h2>
+<p>For example, seed 1 in the madder palette:</p>
+<pre><code>python3 loomwork.py --seed 1 --palette madder --size 256 --out cloth.png</code></pre>
+<p>Source, README and releases: <a href="https://github.com/donkamonka17-spec/loomwork">the loomwork repository</a> and its <a href="https://github.com/donkamonka17-spec/loomwork/releases">releases</a>.</p>
+</body>
+</html>

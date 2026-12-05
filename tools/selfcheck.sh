@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-command self check: gallery bytes + a reduced tiling check.
+# One-command self check: gallery pixels + a reduced tiling check.
 # Usage: tools/selfcheck.sh [generator.py]   (default: loomwork.py in the repo root)
 # Prints PASS or FAIL. Exit 0 = good, 1 = check failed, 2 = cannot run.
 # Try it on the broken copy: tools/selfcheck.sh tools/fixtures/broken_loomwork.py
@@ -11,12 +11,18 @@ python3 -I -c "import PIL" 2>/dev/null || {
   echo "ERROR: Pillow is not installed. Install it with: python3 -m pip install Pillow" >&2
   exit 2; }
 exec python3 -I - "$GEN" <<'PY'
-import os, subprocess, sys, tempfile, filecmp
+import os, subprocess, sys, tempfile
 from PIL import Image
 
 gen = os.path.abspath(sys.argv[1])
 PAL = ["indigo", "madder", "moss", "ember", "slate"]
 bad = []
+
+def pixels(path):
+    # Decoded content, so different Pillow/zlib PNG encoding does not matter.
+    with Image.open(path) as im:
+        im.load()
+        return im.mode, im.size, im.tobytes()
 
 def run(seed, pal, size, out):
     if os.path.exists(out):
@@ -45,7 +51,11 @@ with tempfile.TemporaryDirectory(prefix="selfcheck") as tmp:
             bad.append("missing " + ref); continue
         if run(s, pal, 256, out):
             n += 1
-            if not filecmp.cmp(out, ref, shallow=False):
+            try:
+                same = pixels(out) == pixels(ref)
+            except Exception:
+                bad.append("gallery file unreadable: " + ref); continue
+            if not same:
                 bad.append("gallery differs: " + ref)
     print("gallery: %d of 12 regenerated, %d problem(s) so far" % (n, len(bad)))
     # 2. reduced tiling: 4 sizes x 5 palettes = 20 combos, one seed each

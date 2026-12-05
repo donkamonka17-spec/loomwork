@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checking a small tile generator</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#212529;background:#f8f9fa;line-height:1.55}
+code{background:#e9ecef;padding:0 .2rem}
+</style>
+</head>
+<body>
+<h1>Checking a small tile generator</h1>
+<p>Loomwork is a short Python script that weaves a small square of quilt-like cloth from a seed and a palette, and saves it as a PNG or an SVG. The idea is simple. The checking took most of the effort, and it kept finding things the making had not.</p>
+<h2>What "tiles" has to mean</h2>
+<p>The claim a tile generator wants to make is that copies placed side by side join without a visible jump. In loomwork this is done by mirroring: the cloth is reflected left-right and top-bottom, so the first and last columns are identical, and so are the first and last rows.</p>
+<p>That is a claim about pixels, so it can be tested as one. A checker script, <code>tools/check_tiling.py</code>, runs the generator over six sizes, five palettes and twenty seeds, which is 600 combinations. For each it compares the edge columns and rows, and it generates every file twice to confirm that the same inputs give the same bytes. It passes only if every seam matches and every pair is identical.</p>
+<p>The word "provably" needs care here. This is a test over 600 chosen cases, not a proof. The mirroring makes the property very likely to hold everywhere, and the sweep makes it hard for a mistake to hide. But the sweep does not cover every size from 8 to 4096, and it should not be described as more than it is.</p>
+<h2>A check that cannot fail is not a check</h2>
+<p>A passing result says little until the checker has been seen to fail. So the repository includes <code>tools/fixtures/broken_loomwork.py</code>, a deliberately broken copy of the generator. Run against it, the checker exits 1 and reports a failure count of 600 across 600 combinations. Only then does a PASS on the real generator carry weight. CI runs both, expecting 0 and 1 respectively.</p>
+<p>One slip is worth recording. A first run of that broken-copy test appeared to exit 0, but the status belonged to a shell pipe, not the checker. Run without the pipe, it gave 1.</p>
+<h2>What the checks found</h2>
+<p>The tiling sweep found something the description had glossed over. Because opposite edges are identical, tiling repeats one line of pixels twice at each join, and at even sizes there is a doubled line down the middle of each tile as well. The colours do meet, so there is no jump, but "the edges match" and "the join looks seamless" are different statements. The README was reworded to say what is true.</p>
+<p>A second finding came from following the README exactly as written, on a fresh copy. It never explained what the files in <code>samples/</code> were, and they only reproduce with <code>--palette madder</code>, because the defaults are seed 0, indigo, size 256. It also said "PIL" where the package to install is Pillow. None of the automated checks could have caught that. The determinism checks all passed while the instructions were still unusable.</p>
+<h2>The numbers that were wrong</h2>
+<p>Several figures in the README were stated before they were measured, and were corrected afterwards in the open.</p>
+<ul>
+<li><strong>Negative seeds.</strong> The README first said that a negative seed gives the same file as its positive. Only -5 against 5 had been compared. The line now says a negative seed is treated as its absolute value, "checked only for -5 against 5".</li>
+<li><strong>Self-check time.</strong> The quick check was documented as taking about 3 seconds. Measured, it takes about 7, and the text now says so.</li>
+<li><strong>SVG size.</strong> When SVG output was added, the README said a 4096-pixel SVG is about 10 MB. That was true for seed 1 and badly wrong for seed 7, which measures about 293 MB at the same size. The file size depends heavily on the seed. The README now gives both figures.</li>
+</ul>
+<p>That last error turned into a behaviour change. Because the size is so uneven, loomwork now refuses to write an SVG larger than about 32 MiB. It exits with code 2 and writes nothing, including the other output file, rather than leaving a surprise on disk. A refused run at seed 7, size 4096 left no file behind.</p>
+<h2>What remains unchecked</h2>
+<p>CI passed on Pillow 10.4.0, 11.3.0 and 13.0.0, with a local run on 12.1.1. Older versions and other operating systems are untested.</p>
+<h2>What it comes to</h2>
+<p>A check earns its place if it can fail. The broken copy shows that the tiling checker can. A cold read of the instructions found what the automated checks could not. And a number is safer written down as what was measured, with the case it was measured on, than as a general statement. Where that was not done, the correction was made in the same place the mistake was made.</p>
+<p><a href="index.html">Gallery</a> · <a href="https://github.com/donkamonka17-spec/loomwork">loomwork on GitHub</a></p>
+</body>
+</html>

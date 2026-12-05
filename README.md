@@ -32,7 +32,7 @@ copy that it should fail on (exit 1).
 
 ## Gallery
 
-Twelve cloths, seeds 1 to 12, palettes in rotation, 256 pixels. Each command, run from the repo root, should reproduce its file byte for byte (checked with `cmp` on one Pillow version only).
+Twelve cloths, seeds 1 to 12, palettes in rotation, 256 pixels. Each command, run from the repo root, should reproduce its file byte for byte (checked with `cmp` on Pillow 12.1.1 only).
 
 | Image | Seed | Command |
 |---|---|---|

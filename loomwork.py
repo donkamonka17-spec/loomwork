@@ -68,6 +68,11 @@ WEAVES = (("auto", None), ("twill", 0), ("basket", 1), ("mixed", 2))
 
 
 def build(seed, palette, size, weave="auto", periodic=False):
+    return _weave(seed, palette, size, weave, periodic)[0]
+
+
+def _weave(seed, palette, size, weave, periodic):
+    """The cloth image and the full-size grid of 'warp is over' flags."""
     rng = random.Random(seed)
     cols = [hexrgb(c) for c in palette]
     # mirrored: the first and last line are equal (a doubled line when tiled);
@@ -90,6 +95,7 @@ def build(seed, palette, size, weave="auto", periodic=False):
     if forced is not None:
         mode = forced  # the draw above still happens, so other choices keep their values
     q = [[None] * half for _ in range(half)]
+    ov = [[False] * half for _ in range(half)]
     for y in range(half):
         for x in range(half):
             a, b = warp[x], weft[y]
@@ -99,6 +105,7 @@ def build(seed, palette, size, weave="auto", periodic=False):
             elif mode == 2:
                 over = (x // block + y // block) % 2 == 0 and over or \
                        (x // block + y // block) % 2 == 1 and not over
+            ov[y][x] = bool(over)
             c = cols[a] if over else cols[b]
             # diamond stitch accent
             d = abs(x - half // 2) % block + abs(y - half // 2) % block
@@ -108,6 +115,7 @@ def build(seed, palette, size, weave="auto", periodic=False):
             q[y][x] = c
     img = Image.new("RGB", (size, size))
     px = img.load()
+    grid = [[False] * size for _ in range(size)]
     for y in range(size):
         for x in range(size):
             if periodic:
@@ -117,6 +125,40 @@ def build(seed, palette, size, weave="auto", periodic=False):
                 qx = x if x < half else size - 1 - x
                 qy = y if y < half else size - 1 - y
             px[x, y] = q[qy][qx]
+            grid[y][x] = ov[qy][qx]
+    return img, grid
+
+
+def height_field(over):
+    """Integer heights 0..16 from the warp-over flags: the flags (0 or 4),
+    softened by a wrapped [1,2,1] x [1,2,1] filter so threads have a rounded
+    profile. A model of the weave, not measured or real geometry."""
+    n = len(over)
+    h = [[4 * int(v) for v in row] for row in over]
+    h = [[row[(x - 1) % n] + 2 * row[x] + row[(x + 1) % n] for x in range(n)]
+         for row in h]
+    return [[h[(y - 1) % n][x] + 2 * h[y][x] + h[(y + 1) % n][x]
+             for x in range(n)] for y in range(n)]
+
+
+def normal_map(height, strength=4.0):
+    """Tangent-space normal map (RGB, z up, +Y up = OpenGL convention: green
+    grows towards the top of the image) from an integer height grid scaled to
+    0..1 (the grid holds 0..64). Central differences wrap around the
+    edges, so the map tiles exactly."""
+    n = len(height)
+    img = Image.new("RGB", (n, n))
+    px = img.load()
+    k = strength / (2.0 * 64)  # height 0..64 -> 0..1; two pixels per difference
+    for y in range(n):
+        up, dn, row = height[(y - 1) % n], height[(y + 1) % n], height[y]
+        for x in range(n):
+            gx = (row[(x + 1) % n] - row[(x - 1) % n]) * k
+            gy = (dn[x] - up[x]) * k      # rows grow downwards
+            nx, ny, nz = -gx, gy, 1.0     # +Y up: ny = d(height)/d(row)
+            ln = math.sqrt(nx * nx + ny * ny + nz * nz)
+            px[x, y] = tuple(int(math.floor((c / ln * 0.5 + 0.5) * 255 + 0.5))
+                             for c in (nx, ny, nz))
     return img
 
 
@@ -216,6 +258,13 @@ def main():
     p.add_argument("--out", required=True,
                    help="output file; a name ending in .svg writes SVG, "
                         "anything else PNG")
+    p.add_argument("--normal", metavar="FILE",
+                   help="also write a tangent-space normal map (PNG, RGB, "
+                        "z up, +Y up) of the same weave, built to tile "
+                        "exactly; not with --sheet")
+    p.add_argument("--strength", type=float, default=4.0,
+                   help="slope scale for --normal, above 0 up to 100 "
+                        "(default 4)")
     p.add_argument("--preview", help="also write a 2x2 tiled image here "
                                      "(.svg for SVG, else PNG)")
     p.add_argument("--sheet", type=int, metavar="N",
@@ -233,11 +282,22 @@ def main():
         p.error(str(e))
     if not 8 <= a.size <= 4096:
         p.error("size must be 8..4096")
-    for path in (a.out, a.preview):
+    if not (math.isfinite(a.strength) and 0 < a.strength <= 100):
+        p.error("strength must be above 0 and at most 100")
+    if a.normal is not None:
+        if a.sheet is not None:
+            p.error("--normal cannot be used with --sheet")
+        if is_svg(a.normal):
+            p.error("--normal writes PNG only; use a name not ending in .svg")
+        for other in (a.out, a.preview):
+            if other and os.path.abspath(other) == os.path.abspath(a.normal):
+                p.error("--normal must be a different file from --out and "
+                        "--preview")
+    for path in (a.out, a.preview, a.normal):
         d = os.path.dirname(path) if path else ""
         if d and not os.path.isdir(d):
             p.error("folder does not exist: " + d)
-    for path in (a.out, a.preview):
+    for path in (a.out, a.preview, a.normal):
         if path and os.path.isdir(path):
             p.error("is a folder, not a file: " + path)
     if a.preview and os.path.abspath(a.preview) == os.path.abspath(a.out):
@@ -261,8 +321,10 @@ def main():
     if a.sheet is not None:
         outs = [(sheet(a.seed, pal, a.size, a.sheet, a.weave, a.periodic), a.out)]
     else:
-        img = build(a.seed, pal, a.size, a.weave, a.periodic)
+        img, grid = _weave(a.seed, pal, a.size, a.weave, a.periodic)
         outs = [(img, a.out)]
+        if a.normal:
+            outs.append((normal_map(height_field(grid), a.strength), a.normal))
     if a.preview and a.sheet is None:
         outs.append((preview(img), a.preview))
     # write every file under a temporary name first, then move them into

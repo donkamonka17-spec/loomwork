@@ -40,7 +40,7 @@ between Pillow/zlib versions. What was measured: `tools/selfcheck.sh` passed in 
 on Pillow 10.4.0, 11.3.0 and 13.0.0 (Python 3.12), and locally on Pillow 12.1.1.
 Older versions are untested.
 
-For a quick check (about 7 seconds on our machine), run `tools/selfcheck.sh`. It regenerates
+For a quick check (about 7 seconds on the machine used for the test), run `tools/selfcheck.sh`. It regenerates
 the gallery, compares the pixels, and runs a reduced tiling check. It prints
 PASS or FAIL and exits 0 (pass), 1 (check failed) or 2 (cannot run, e.g. no
 Pillow). It checks loomwork's own gallery, so use `tools/check_tiling.py` for

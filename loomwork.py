@@ -223,7 +223,7 @@ def main():
             try:
                 svg = to_svg(im)
             except SvgTooBig:
-                p.error("SVG would be larger than %d MB; use a smaller "
+                p.error("SVG would be larger than %d MiB; use a smaller "
                         "--size or write PNG (a name not ending in .svg)"
                         % (SVG_MAX_BYTES >> 20))
             outs = [(svg if q == path else i, q) for i, q in outs]

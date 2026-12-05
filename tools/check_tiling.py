@@ -4,7 +4,7 @@ mismatch when a tile sits next to itself, and check determinism.
 Run from anywhere: python3 -I tools/check_tiling.py [path/to/loomwork.py] [--weave NAME] [--periodic]
 Default generator: ../loomwork.py relative to this file. Exit 0 = pass, 1 = fail.
 Demo of failure: python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py
-Temporary files go in a throwaway directory under the system temp location (set TMPDIR to change it) and are removed.
+Temporary files go in a throwaway directory under TMPDIR if set, else in the current directory (never the system temp location), and are removed.
 """
 import os, subprocess, sys, filecmp, tempfile
 from PIL import Image
@@ -51,7 +51,8 @@ def seam(a, b, n):
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="tiling_tmp") as TMP:
+    with tempfile.TemporaryDirectory(prefix="tiling_tmp",
+                                     dir=os.environ.get("TMPDIR") or os.getcwd()) as TMP:
         return run(TMP)
 
 

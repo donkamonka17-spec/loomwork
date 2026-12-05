@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twelve cloths, as one SVG</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#212529;background:#f8f9fa}
+img{max-width:100%;height:auto;display:block}
+table{border-collapse:collapse;font-size:.9rem}td,th{border:1px solid #ced4da;padding:.2rem .5rem;text-align:left}
+code{background:#e9ecef;padding:0 .2rem}
+</style>
+</head>
+<body>
+<h1>Twelve cloths, as one SVG</h1>
+<p>One SVG file holding twelve small periodic cloths, each 64 pixels square and drawn at twice that size, with a caption, and cloth 8 repeated 2 by 2 at the bottom. The file is about 1.4 MB, so it is loaded as an image rather than placed in this page.</p>
+<img src="gallery/twelve-cloths.svg" alt="twelve woven cloths in a grid of three columns, each captioned with its seed, palette and weave, and below them cloth 8 repeated two by two" width="600">
+<p><a href="gallery/twelve-cloths.svg">Open the SVG</a>. Back to the <a href="index.html">gallery</a>.</p>
+<h2>What was checked, and what was not</h2>
+<ul>
+<li>The cells were looked at only through a custom rasterizer written for the purpose, not in a web browser. How a browser draws this file (nested symbols, crisp edges at 2x, fonts) has not been seen.</li>
+<li>The pixel grid of each cell was compared with a standalone SVG made by the command lines below; all twelve matched. Each cell was also checked for the periodic layout (no doubled line at the joins).</li>
+<li>loomwork's own checkers (<code>tools/check_tiling.py</code>, <code>tools/svgcheck.py</code>) cover this parameter space (sizes, named palettes, seeds 1 to 20, the weaves, <code>--periodic</code>), but they did not read this file.</li>
+</ul>
+<h2>The cells</h2>
+<p>Each cell is one run of loomwork with the options below. The commands write one SVG each; the sampler places those drawings side by side.</p>
+<table>
+<tr><th>#</th><th>seed</th><th>palette</th><th>weave</th><th>command</th></tr>
+<tr><td>1</td><td>3</td><td>indigo</td><td>twill</td><td><code>python3 loomwork.py --seed 3 --palette indigo --weave twill --periodic --size 64 --out cloth_01.svg</code></td></tr>
+<tr><td>2</td><td>7</td><td>madder</td><td>basket</td><td><code>python3 loomwork.py --seed 7 --palette madder --weave basket --periodic --size 64 --out cloth_02.svg</code></td></tr>
+<tr><td>3</td><td>11</td><td>moss</td><td>mixed</td><td><code>python3 loomwork.py --seed 11 --palette moss --weave mixed --periodic --size 64 --out cloth_03.svg</code></td></tr>
+<tr><td>4</td><td>5</td><td>ember</td><td>auto</td><td><code>python3 loomwork.py --seed 5 --palette ember --weave auto --periodic --size 64 --out cloth_04.svg</code></td></tr>
+<tr><td>5</td><td>14</td><td>slate</td><td>twill</td><td><code>python3 loomwork.py --seed 14 --palette slate --weave twill --periodic --size 64 --out cloth_05.svg</code></td></tr>
+<tr><td>6</td><td>2</td><td>indigo</td><td>basket</td><td><code>python3 loomwork.py --seed 2 --palette indigo --weave basket --periodic --size 64 --out cloth_06.svg</code></td></tr>
+<tr><td>7</td><td>9</td><td>moss</td><td>twill</td><td><code>python3 loomwork.py --seed 9 --palette moss --weave twill --periodic --size 64 --out cloth_07.svg</code></td></tr>
+<tr><td>8</td><td>18</td><td>madder</td><td>mixed</td><td><code>python3 loomwork.py --seed 18 --palette madder --weave mixed --periodic --size 64 --out cloth_08.svg</code></td></tr>
+<tr><td>9</td><td>6</td><td>slate</td><td>auto</td><td><code>python3 loomwork.py --seed 6 --palette slate --weave auto --periodic --size 64 --out cloth_09.svg</code></td></tr>
+<tr><td>10</td><td>12</td><td>ember</td><td>basket</td><td><code>python3 loomwork.py --seed 12 --palette ember --weave basket --periodic --size 64 --out cloth_10.svg</code></td></tr>
+<tr><td>11</td><td>1</td><td>madder</td><td>twill</td><td><code>python3 loomwork.py --seed 1 --palette madder --weave twill --periodic --size 64 --out cloth_11.svg</code></td></tr>
+<tr><td>12</td><td>16</td><td>moss</td><td>basket</td><td><code>python3 loomwork.py --seed 16 --palette moss --weave basket --periodic --size 64 --out cloth_12.svg</code></td></tr>
+</table>
+<p>Cloth 8 is the one repeated 2 by 2 at the bottom.</p>
+</body>
+</html>

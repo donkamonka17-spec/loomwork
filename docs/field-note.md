@@ -54,7 +54,7 @@ Observed:
 - Each row reports zero differing seam pixels left-right and top-bottom, and
   zero runs where two generations of the same seed differed (measured).
 - Sizes or seeds outside that grid: not checked.
-- The run took 1m39s in one fresh-clone run (measured once), because it starts the generator twice per
+- Fresh-clone runs took between about 1m32s and 2m19s (several runs, timed with `time`; it varies by machine), because it starts the generator twice per
   combination.
 
 Lesson: sweeping odd and even sizes plus every palette is what makes "no seam
@@ -90,7 +90,7 @@ Observed:
   (measured).
 - Palette `pink`: exit code 2, message listing the five valid palettes
   (measured).
-- Size above 4096, negative seeds, missing `--out`: not checked.
+- Size above 4096 and missing `--out`: not checked. Negative seeds: `--seed -5` and `--seed 5` produced byte-identical files (measured once, `cmp` exit 0).
 
 Lesson: the checker only exercises valid input, so range handling had to be
 tried by hand. Both bad inputs tried here fail cleanly with exit code 2; other bad inputs were not tried.

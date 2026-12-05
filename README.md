@@ -24,6 +24,12 @@ To check one:
 Needs python3 and Pillow (`python3 -m pip install Pillow`). Output bytes can differ
 between Pillow/zlib versions; this has not been tested across versions.
 
+For a quick check (about 3 seconds), run `tools/selfcheck.sh`. It regenerates
+the gallery, compares the pixels, and runs a reduced tiling check. It prints
+PASS or FAIL and exits 0 (pass), 1 (check failed) or 2 (cannot run, e.g. no
+Pillow). It checks loomwork's own gallery, so use `tools/check_tiling.py` for
+other generators.
+
 To check the tiling over 600 size/palette/seed combinations (takes about 2 minutes):
 
     python3 -I tools/check_tiling.py
@@ -40,6 +46,9 @@ The checker's first argument can be any script that accepts
 examples are included. `mirror_gen.py` mirrors its pattern, so opposite edges
 match; `ramp_gen.py` is a plain ramp, so opposite edges differ at most sizes.
 
+For a custom generator the rule is that opposite edges must match: column 0
+equals column size-1, and row 0 equals row size-1.
+
     python3 -I tools/check_tiling.py tools/examples/mirror_gen.py   # exits 0
     python3 -I tools/check_tiling.py tools/examples/ramp_gen.py     # exits 1
 
@@ -47,6 +56,9 @@ Each run takes a couple of minutes. The "failure count" is the number of seam
 checks that failed, not the number of combinations; left-right and top-bottom
 seams are counted separately, so it can exceed the combination count. The checker also tests
 determinism, so a generator that depends on the clock or on random state fails.
+In the checker's table, `mirror-about-seam` counts the seeds (out of those run)
+whose column size-2 equals column 1 (and row size-2 equals row 1), meaning the
+tile is a reflection about its seam; it is informational and does not affect PASS or FAIL.
 It reports only edge matching and repeatability; a tile can pass and still look
 poor. The examples ignore `--palette`, so the palette rows repeat one result.
 

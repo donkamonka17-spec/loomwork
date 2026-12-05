@@ -29,7 +29,9 @@ To check one:
     cmp t.png samples/sample_01.png
 
 Needs python3 and Pillow (`python3 -m pip install Pillow`). Output bytes can differ
-between Pillow/zlib versions; this has not been tested across versions.
+between Pillow/zlib versions. What was measured: `tools/selfcheck.sh` passed in CI
+on Pillow 10.4.0, 11.3.0 and 13.0.0 (Python 3.12), and locally on Pillow 12.1.1.
+Older versions are untested.
 
 For a quick check (about 3 seconds), run `tools/selfcheck.sh`. It regenerates
 the gallery, compares the pixels, and runs a reduced tiling check. It prints
@@ -71,7 +73,7 @@ poor. The examples ignore `--palette`, so the palette rows repeat one result.
 
 ## Gallery
 
-Twelve cloths, seeds 1 to 12, palettes in rotation, 256 pixels. Each command, run from the repo root, should reproduce its file byte for byte (checked with `cmp` on Pillow 12.1.1 only).
+Twelve cloths, seeds 1 to 12, palettes in rotation, 256 pixels. Each command, run from the repo root, should reproduce its file byte for byte (checked with `cmp` on Pillow 12.1.1 only; other versions were checked with `tools/selfcheck.sh`, which compares pixels).
 
 | Image | Seed | Command |
 |---|---|---|

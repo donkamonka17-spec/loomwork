@@ -1,6 +1,6 @@
 # loomwork
 
-Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG. Patterns: twill, basket weave or a mix (`--weave`). The result is a tileable texture: opposite edges match.
+Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG. Patterns: twill, basket weave or a mix (`--weave`). The result is a tileable texture: opposite edges match. It can also take its colours from a picture: `--palette-from` picks up to 5 dominant colours (median cut).
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png
 

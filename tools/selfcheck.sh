@@ -19,10 +19,18 @@ PAL = ["indigo", "madder", "moss", "ember", "slate"]
 bad = []
 
 def run(seed, pal, size, out):
+    if os.path.exists(out):
+        os.remove(out)
     r = subprocess.run([sys.executable, "-I", gen, "--seed", str(seed), "--palette", pal,
                         "--size", str(size), "--out", out], capture_output=True, text=True)
+    tag = "seed %s %s %s" % (seed, pal, size)
     if r.returncode != 0:
-        bad.append("generator failed (seed %s %s %s): %s" % (seed, pal, size, r.stderr.strip()[-200:]))
+        lines = r.stderr.strip().splitlines()
+        first = lines[0][:120] if lines else "(no message)"
+        bad.append("generator failed (%s): %s" % (tag, first))
+        return False
+    if not os.path.isfile(out):
+        bad.append("generator wrote no output file (%s): t.png" % tag)
         return False
     return True
 
@@ -47,7 +55,10 @@ with tempfile.TemporaryDirectory(prefix="selfcheck") as tmp:
             if not run(3, pal, size, out):
                 continue
             k += 1
-            im = Image.open(out).convert("RGB"); px = im.load()
+            try:
+                im = Image.open(out).convert("RGB"); px = im.load()
+            except Exception:
+                bad.append("output not a readable image: %s %d" % (pal, size)); k -= 1; continue
             if im.size != (size, size):
                 bad.append("wrong size %s for %s" % (im.size, size)); continue
             if any(px[0, y] != px[size - 1, y] for y in range(size)):

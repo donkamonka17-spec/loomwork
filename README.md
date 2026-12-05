@@ -30,4 +30,23 @@ To check the tiling over 600 size/palette/seed combinations (takes about 2 minut
 It exits 0 on a pass. `tools/fixtures/broken_loomwork.py` is a deliberately broken
 copy that it should fail on (exit 1).
 
+## Gallery
+
+Twelve cloths, seeds 1 to 12, palettes in rotation, 256 pixels. Each command, run from the repo root, should reproduce its file byte for byte (checked with `cmp` on one Pillow version only).
+
+| Image | Seed | Command |
+|---|---|---|
+| ![seed 1](gallery/cloth_01.png) | 1 | `python3 loomwork.py --seed 1 --palette indigo --size 256 --out gallery/cloth_01.png` |
+| ![seed 2](gallery/cloth_02.png) | 2 | `python3 loomwork.py --seed 2 --palette madder --size 256 --out gallery/cloth_02.png` |
+| ![seed 3](gallery/cloth_03.png) | 3 | `python3 loomwork.py --seed 3 --palette moss --size 256 --out gallery/cloth_03.png` |
+| ![seed 4](gallery/cloth_04.png) | 4 | `python3 loomwork.py --seed 4 --palette ember --size 256 --out gallery/cloth_04.png` |
+| ![seed 5](gallery/cloth_05.png) | 5 | `python3 loomwork.py --seed 5 --palette slate --size 256 --out gallery/cloth_05.png` |
+| ![seed 6](gallery/cloth_06.png) | 6 | `python3 loomwork.py --seed 6 --palette indigo --size 256 --out gallery/cloth_06.png` |
+| ![seed 7](gallery/cloth_07.png) | 7 | `python3 loomwork.py --seed 7 --palette madder --size 256 --out gallery/cloth_07.png` |
+| ![seed 8](gallery/cloth_08.png) | 8 | `python3 loomwork.py --seed 8 --palette moss --size 256 --out gallery/cloth_08.png` |
+| ![seed 9](gallery/cloth_09.png) | 9 | `python3 loomwork.py --seed 9 --palette ember --size 256 --out gallery/cloth_09.png` |
+| ![seed 10](gallery/cloth_10.png) | 10 | `python3 loomwork.py --seed 10 --palette slate --size 256 --out gallery/cloth_10.png` |
+| ![seed 11](gallery/cloth_11.png) | 11 | `python3 loomwork.py --seed 11 --palette indigo --size 256 --out gallery/cloth_11.png` |
+| ![seed 12](gallery/cloth_12.png) | 12 | `python3 loomwork.py --seed 12 --palette madder --size 256 --out gallery/cloth_12.png` |
+
 Field note: [docs/field-note.md](docs/field-note.md)

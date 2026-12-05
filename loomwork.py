@@ -17,9 +17,33 @@ def hexrgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
+def parse_palette(text):
+    """A palette name, or 2 to 5 comma-separated #rrggbb colours."""
+    if text in PALETTES:
+        return PALETTES[text]
+    parts = text.split(",")
+    ok = 2 <= len(parts) <= 5 and all(
+        len(c) == 7 and c[0] == "#" and
+        all(ch in "0123456789abcdefABCDEF" for ch in c[1:]) for c in parts)
+    if not ok:
+        raise ValueError("palette must be one of %s or 2-5 colours like "
+                         "#14213d,#e7ecef" % ", ".join(sorted(PALETTES)))
+    return parts
+
+
+def preview(img):
+    """The cloth repeated 2x2, to show how it joins."""
+    w, h = img.size
+    out = Image.new("RGB", (2 * w, 2 * h))
+    for dy in (0, h):
+        for dx in (0, w):
+            out.paste(img, (dx, dy))
+    return out
+
+
 def build(seed, palette, size):
     rng = random.Random(seed)
-    cols = [hexrgb(c) for c in PALETTES[palette]]
+    cols = [hexrgb(c) for c in palette]
     half = (size + 1) // 2
     # warp and weft band colours and widths over one half, mirrored later
     def bands():
@@ -64,14 +88,23 @@ def build(seed, palette, size):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--palette", default="indigo", choices=sorted(PALETTES))
+    p.add_argument("--palette", default="indigo",
+                   help="name or 2-5 comma-separated #rrggbb colours")
     p.add_argument("--size", type=int, default=256)
     p.add_argument("--out", required=True)
+    p.add_argument("--preview", help="also write a 2x2 tiled PNG here")
     a = p.parse_args()
+    try:
+        pal = parse_palette(a.palette)
+    except ValueError as e:
+        p.error(str(e))
     if not 8 <= a.size <= 4096:
         p.error("size must be 8..4096")
     # plain save: no text chunks, no timestamps
-    build(a.seed, a.palette, a.size).save(a.out, format="PNG")
+    img = build(a.seed, pal, a.size)
+    img.save(a.out, format="PNG")
+    if a.preview:
+        preview(img).save(a.preview, format="PNG")
 
 
 if __name__ == "__main__":

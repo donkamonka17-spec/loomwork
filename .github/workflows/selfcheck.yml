@@ -47,8 +47,7 @@ jobs:
         run: python3 -I -W error::DeprecationWarning tools/test_tmpdir.py
       - name: Pixel hashes across Pillow versions (also prints file-byte hashes)
         run: python3 -I -W error::DeprecationWarning tools/test_hashes.py
-      - name: Run the periodic tiling check (latest Pillow only)
-        if: matrix.pillow == 'latest'
+      - name: Run the periodic tiling check
         run: python3 -I tools/check_tiling.py --periodic
 
   broken-fixture:

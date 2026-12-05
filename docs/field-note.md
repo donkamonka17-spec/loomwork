@@ -42,9 +42,11 @@ seeds: not checked.
     diff -u loomwork.py tools/fixtures/broken_loomwork.py; echo $?
     python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py; echo $?
 
-`diff` exits 1 (the files differ). Besides its docstring, one logic line
-changes: `qx = x if x < half else size - 1 - x` becomes `qx = x % half`
-(measured). The checker exits 1 on the broken copy, ending
+`diff` exits 1 (the files differ). The fixture is a frozen copy of an older
+version of the generator, so the whole diff against today's `loomwork.py` is
+long. The line that breaks it is `qx = x if x < half else size - 1 - x` in the
+generator, which is `qx = x % half` in the fixture (measured with `grep -n "qx = "`
+on both files). The checker exits 1 on the broken copy, ending
 `combinations: 600  failure count: 600` and `RESULT: FAIL` (measured). Other
 kinds of breakage, such as a palette change that keeps the seams intact: not
 checked.

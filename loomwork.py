@@ -94,18 +94,22 @@ SHEET_MAX = 64      # most tiles on one sheet
 SHEET_SIDE_MAX = 16384  # longest allowed side of a sheet, in pixels
 
 
-def sheet_layout(n, size):
+def sheet_layout(n, size, seed=0):
     """Columns, rows, cell width/height and gap for an n-tile sheet."""
     cols = math.isqrt(n - 1) + 1
     rows = -(-n // cols)
     gap, label = 8, 16
-    cw, ch = max(size, 48), size + label
+    font = ImageFont.load_default()
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    wide = max(probe.textlength("seed %d" % t, font=font)
+               for t in (seed, seed + n - 1))
+    cw, ch = max(size, 48, math.ceil(wide) + 8), size + label
     return cols, rows, cw, ch, gap
 
 
 def sheet(seed, palette, size, n):
     """n cloths, seeds seed..seed+n-1, in a grid with the seed under each."""
-    cols, rows, cw, ch, gap = sheet_layout(n, size)
+    cols, rows, cw, ch, gap = sheet_layout(n, size, seed)
     img = Image.new("RGB", (gap + cols * (cw + gap), gap + rows * (ch + gap)),
                     (241, 243, 245))
     draw = ImageDraw.Draw(img)
@@ -156,7 +160,7 @@ def main():
             p.error("--sheet needs a seed of 0 or more")
         if a.preview:
             p.error("--preview cannot be used with --sheet")
-        cols, rows, cw, ch, gap = sheet_layout(a.sheet, a.size)
+        cols, rows, cw, ch, gap = sheet_layout(a.sheet, a.size, a.seed)
         if max(gap + cols * (cw + gap), gap + rows * (ch + gap)) > SHEET_SIDE_MAX:
             p.error("sheet would be wider or taller than %d pixels; "
                     "use a smaller --size or --sheet" % SHEET_SIDE_MAX)

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loomwork companion maps</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#212529;background:#f8f9fa}
+img{max-width:100%;height:auto;display:block}
+.wide{overflow-x:auto}
+table{border-collapse:collapse;font-size:.9rem}td,th{border:1px solid #ced4da;padding:.2rem .4rem;text-align:left}
+pre{background:#e9ecef;padding:.5rem;overflow-x:auto}
+code{background:#e9ecef;padding:0 .2rem}
+</style>
+</head>
+<body>
+<h1>loomwork companion maps</h1>
+<p>One cloth and its four companion maps for each of four weaves: the colour cloth, a height map, a normal map, a roughness map and an ambient-occlusion style cavity map. All twenty images are seed 4, moss palette, 128 by 128 pixels, and the four maps of each weave wrap around the edges so they tile exactly (the cloth's opposite edges match, as in the rest of the gallery).</p>
+<div class="wide">
+<table>
+<tr><th></th><th>cloth</th><th>height</th><th>normal</th><th>roughness</th><th>ao</th></tr>
+<tr><th scope="row"><code>--weave twill</code></th><td><img src="maps/twill_cloth.png" width="128" height="128" alt="twill weave, seed 4, moss palette: colour cloth, 128 by 128 pixels"></td><td><img src="maps/twill_height.png" width="128" height="128" alt="twill weave, seed 4, moss palette: grey height map (lighter is higher), 128 by 128 pixels"></td><td><img src="maps/twill_normal.png" width="128" height="128" alt="twill weave, seed 4, moss palette: tangent-space normal map (purple-blue, z up), 128 by 128 pixels"></td><td><img src="maps/twill_roughness.png" width="128" height="128" alt="twill weave, seed 4, moss palette: grey roughness map, 128 by 128 pixels"></td><td><img src="maps/twill_ao.png" width="128" height="128" alt="twill weave, seed 4, moss palette: grey cavity / ambient-occlusion style map, 128 by 128 pixels"></td></tr>
+<tr><th scope="row"><code>--weave basket</code></th><td><img src="maps/basket_cloth.png" width="128" height="128" alt="basket weave, seed 4, moss palette: colour cloth, 128 by 128 pixels"></td><td><img src="maps/basket_height.png" width="128" height="128" alt="basket weave, seed 4, moss palette: grey height map (lighter is higher), 128 by 128 pixels"></td><td><img src="maps/basket_normal.png" width="128" height="128" alt="basket weave, seed 4, moss palette: tangent-space normal map (purple-blue, z up), 128 by 128 pixels"></td><td><img src="maps/basket_roughness.png" width="128" height="128" alt="basket weave, seed 4, moss palette: grey roughness map, 128 by 128 pixels"></td><td><img src="maps/basket_ao.png" width="128" height="128" alt="basket weave, seed 4, moss palette: grey cavity / ambient-occlusion style map, 128 by 128 pixels"></td></tr>
+<tr><th scope="row"><code>--weave mixed</code></th><td><img src="maps/mixed_cloth.png" width="128" height="128" alt="mixed weave, seed 4, moss palette: colour cloth, 128 by 128 pixels"></td><td><img src="maps/mixed_height.png" width="128" height="128" alt="mixed weave, seed 4, moss palette: grey height map (lighter is higher), 128 by 128 pixels"></td><td><img src="maps/mixed_normal.png" width="128" height="128" alt="mixed weave, seed 4, moss palette: tangent-space normal map (purple-blue, z up), 128 by 128 pixels"></td><td><img src="maps/mixed_roughness.png" width="128" height="128" alt="mixed weave, seed 4, moss palette: grey roughness map, 128 by 128 pixels"></td><td><img src="maps/mixed_ao.png" width="128" height="128" alt="mixed weave, seed 4, moss palette: grey cavity / ambient-occlusion style map, 128 by 128 pixels"></td></tr>
+<tr><th scope="row"><code>--weave auto</code></th><td><img src="maps/auto_cloth.png" width="128" height="128" alt="auto weave, seed 4, moss palette: colour cloth, 128 by 128 pixels"></td><td><img src="maps/auto_height.png" width="128" height="128" alt="auto weave, seed 4, moss palette: grey height map (lighter is higher), 128 by 128 pixels"></td><td><img src="maps/auto_normal.png" width="128" height="128" alt="auto weave, seed 4, moss palette: tangent-space normal map (purple-blue, z up), 128 by 128 pixels"></td><td><img src="maps/auto_roughness.png" width="128" height="128" alt="auto weave, seed 4, moss palette: grey roughness map, 128 by 128 pixels"></td><td><img src="maps/auto_ao.png" width="128" height="128" alt="auto weave, seed 4, moss palette: grey cavity / ambient-occlusion style map, 128 by 128 pixels"></td></tr>
+</table>
+</div>
+<h2>The commands</h2>
+<p>Each row is one run (shown for twill; the other rows change only <code>--weave</code>). The page's images are regenerated with <code>tools/make_maps_page.sh</code>.</p>
+<pre>python3 loomwork.py --seed 4 --palette moss --size 128 --weave twill --out twill_cloth.png --height twill_height.png --normal twill_normal.png --roughness twill_roughness.png --ao twill_ao.png</pre>
+<p>Defaults were used for <code>--strength</code> (4), <code>--rough-range</code> (0.45 0.9) and <code>--ao-radius</code> (2). Two builds of the twenty files gave identical bytes on the machine used.</p>
+<h2>Limits, plainly</h2>
+<ul>
+<li>The maps come from a simple model of the weave (threads that are over are raised, softened by a small filter). They are not measured cloth and not real geometry; the colours and the stitch accent are ignored by the maps.</li>
+<li>The maps have not been viewed in a real renderer or game engine. Whether they look right as materials there is unknown.</li>
+<li>Browser rendering of this page has not been verified. The pictures were checked only as files.</li>
+<li>The default roughness values (0.45 and 0.9) are a plausible starting point, not measurements.</li>
+<li>Output bytes can differ between Pillow and zlib versions, so a rebuild elsewhere may not match byte for byte.</li>
+</ul>
+<p>Back to the <a href="index.html">gallery</a>.</p>
+</body>
+</html>

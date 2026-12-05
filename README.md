@@ -1,8 +1,12 @@
 # loomwork
 
-Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG. Patterns: twill, basket weave or a mix (`--weave`). The result is a tileable texture: opposite edges match. With `--periodic` the tile also has no doubled line at the joins. It can also take its colours from a picture: `--palette-from` picks up to 5 dominant colours (median cut).
+![six woven cloth tiles, seeds 1 to 6, madder palette](samples/sheet_madder_01-06.png)
+
+Makes small, seamlessly tileable woven-cloth textures (PNG or SVG) from a seed. Same seed and options, same file, byte for byte (on the same Pillow version). Needs Python 3 and Pillow (`python3 -m pip install Pillow`).
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png
+
+Patterns: twill, basket weave or a mix (`--weave`). The result is a tileable texture: opposite edges match. With `--periodic` the tile also has no doubled line at the joins. It can also take its colours from a picture: `--palette-from` picks up to 5 dominant colours (median cut).
 
 - `--seed N`    whole number (default 0); same seed and options give the same file, byte for byte; a negative seed is treated as its absolute value (checked only for -5 against 5)
 - `--palette`   indigo (default), madder, moss, ember or slate (lowercase); or your own 2 to 5 colours as `#rrggbb` separated by commas, all different, e.g. `--palette "#102030,#a0b0c0,#ff8800"`

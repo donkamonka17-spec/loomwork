@@ -11,6 +11,9 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARGS = sys.argv[1:]
+if any(x in ("-h", "--help") for x in ARGS):
+    print(__doc__)
+    sys.exit(0)
 WEAVE = None
 if "--weave" in ARGS:  # optional: python3 -I tools/check_tiling.py [GEN] --weave NAME
     k = ARGS.index("--weave")
@@ -20,6 +23,8 @@ if "--weave" in ARGS:  # optional: python3 -I tools/check_tiling.py [GEN] --weav
     del ARGS[k:k + 2]
     if WEAVE not in ("auto", "twill", "basket", "mixed"):
         sys.exit("unknown weave: %r (auto, twill, basket or mixed)" % WEAVE)
+if ARGS and ARGS[0].startswith("-"):
+    sys.exit("unknown option: %s (see --help)" % ARGS[0])
 GEN = os.path.abspath(ARGS[0]) if ARGS else os.path.join(ROOT, "loomwork.py")
 if not os.path.isfile(GEN):
     sys.exit("generator not found: " + GEN)

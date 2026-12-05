@@ -107,9 +107,14 @@ def main():
             p.error("folder does not exist: " + d)
     # plain save: no text chunks, no timestamps
     img = build(a.seed, pal, a.size)
-    img.save(a.out, format="PNG")
+    outs = [(img, a.out)]
     if a.preview:
-        preview(img).save(a.preview, format="PNG")
+        outs.append((preview(img), a.preview))
+    for im, path in outs:
+        try:
+            im.save(path, format="PNG")
+        except OSError as e:
+            p.error("cannot write %s: %s" % (path, e.strerror or e))
 
 
 if __name__ == "__main__":

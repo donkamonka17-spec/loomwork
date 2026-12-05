@@ -21,7 +21,7 @@ To check one:
     python3 loomwork.py --seed 1 --palette madder --size 256 --out t.png
     cmp t.png samples/sample_01.png
 
-Needs python3 and Pillow (`pip install Pillow`). Output bytes can differ
+Needs python3 and Pillow (`python3 -m pip install Pillow`). Output bytes can differ
 between Pillow/zlib versions; this has not been tested across versions.
 
 To check the tiling over 600 size/palette/seed combinations (takes about 2 minutes):
@@ -29,7 +29,9 @@ To check the tiling over 600 size/palette/seed combinations (takes about 2 minut
     python3 -I tools/check_tiling.py
 
 It exits 0 on a pass. `tools/fixtures/broken_loomwork.py` is a deliberately broken
-copy that it should fail on (exit 1).
+copy that it should fail on (exit 1):
+
+    python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py
 
 ## Gallery
 

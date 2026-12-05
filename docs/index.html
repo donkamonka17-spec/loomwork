@@ -36,6 +36,10 @@ code{background:#e9ecef;padding:0 .2rem}
 <figure><img src="gallery/weave_basket.png" alt="contact sheet of four moss-green cloths, seeds 1 to 4, basket weave" style="max-width:100%;height:auto"><figcaption><code>--weave basket</code></figcaption></figure>
 <figure><img src="gallery/weave_mixed.png" alt="contact sheet of four moss-green cloths, seeds 1 to 4, mixed weave" style="max-width:100%;height:auto"><figcaption><code>--weave mixed</code></figcaption></figure>
 <p><code>python3 loomwork.py --seed 1 --palette moss --size 128 --sheet 4 --weave twill --out sheet.png</code></p>
+<h2>Mirrored and periodic</h2>
+<p>Seed 4, ember palette, 96 pixels, each repeated 2x2. Left: the default cloth, where the mirroring repeats one line of pixels at each join and down the middle. Right: the same seed and options with <code>--periodic</code>, which does not repeat a line at the joins (it is a different cloth, and still mirror-symmetric inside). The two previews were joined side by side into one picture.</p>
+<figure><img src="gallery/mirrored_vs_periodic.png" alt="two 2 by 2 repeats of a woven cloth side by side: the default mirrored cloth on the left and the periodic cloth on the right" style="max-width:100%;height:auto"><figcaption>left: default, right: <code>--periodic</code></figcaption></figure>
+<figure><img src="gallery/periodic_sheet.png" alt="contact sheet of four moss-green cloths, seeds 1 to 4, periodic" style="max-width:100%;height:auto"><figcaption><code>--periodic --sheet 4</code>, seeds 1 to 4, moss, 128 pixels</figcaption></figure>
 <h2>Repeated</h2>
 <p>Seed 1, shown at half size and repeated:</p>
 <div class="tiled" role="img" aria-label="seed 1 cloth repeated in a grid"></div>

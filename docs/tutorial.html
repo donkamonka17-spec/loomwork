@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loomwork: make a tileable cloth and check it</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#212529;background:#f8f9fa;line-height:1.55}
+pre{background:#e9ecef;padding:.6rem .8rem;overflow-x:auto}
+code{background:#e9ecef;padding:0 .2rem}
+pre code{padding:0}
+</style>
+</head>
+<body>
+<h1>Make a tileable cloth and check it</h1>
+<p>This walks through loomwork from install to a checked tile. It needs Python 3 and Pillow. Every command below is also in the README.</p>
+
+<h2>1. Get it</h2>
+<pre><code>git clone https://github.com/donkamonka17-spec/loomwork.git
+cd loomwork
+python3 -m pip install Pillow</code></pre>
+
+<h2>2. Make a cloth and see how it joins</h2>
+<pre><code>python3 loomwork.py --seed 5 --palette madder --size 128 --weave twill --preview preview.png --out cloth.png</code></pre>
+<p><code>cloth.png</code> is the tile. <code>preview.png</code> is the same tile repeated 2x2, twice the side length, so you can look at the joins. The same seed and options give the same pixels. Mirroring makes opposite edges identical, which leaves a doubled line of pixels at each join; that is a known limit and is in the README.</p>
+<p>Weaves are <code>twill</code>, <code>basket</code>, <code>mixed</code>, or <code>auto</code> (the default; the seed picks one).</p>
+
+<h2>3. Choose the colours</h2>
+<pre><code>python3 loomwork.py --seed 5 --palette moss --out a.png
+python3 loomwork.py --seed 5 --palette "#102030,#a0b0c0,#ff8800" --out b.png
+python3 loomwork.py --seed 5 --palette-from some_picture.png --out c.png</code></pre>
+<p>Named palettes are indigo (the default), madder, moss, ember and slate. Your own palette is 2 to 5 colours as <code>#rrggbb</code>, all different. <code>--palette-from</code> picks up to 5 dominant colours from a picture and prints them as <code>palette: #rrggbb,...</code>; for photographs the colours are approximate and can differ between Pillow versions.</p>
+
+<h2>4. Look at many seeds at once</h2>
+<pre><code>python3 loomwork.py --seed 1 --palette madder --size 128 --sheet 6 --out sheet.png</code></pre>
+<p>A contact sheet of seeds 1 to 6 with the seed printed under each.</p>
+
+<h2>5. SVG</h2>
+<pre><code>python3 loomwork.py --seed 1 --palette madder --size 32 --out cloth.svg</code></pre>
+<p>A name ending in <code>.svg</code> writes SVG. SVG files are much larger than PNG and loomwork refuses to write one over about 32 MiB, so keep <code>--size</code> small.</p>
+
+<h2>6. Check it</h2>
+<pre><code>tools/selfcheck.sh</code></pre>
+<p>About 7 seconds on the machine used for the test: it regenerates the gallery, compares pixels and runs a reduced tiling check. It prints PASS or FAIL.</p>
+<pre><code>python3 -I tools/check_tiling.py</code></pre>
+<p>The full check: 600 combinations of size, palette and seed. It takes a few minutes. Add <code>--weave basket</code> (or twill, mixed) to check one weave. Exit code 0 means every seam matches and every pair of runs is identical; 1 means a failure was found.</p>
+<p>The README also shows how to point the checker at a generator of your own, with three small examples in <code>tools/examples</code>.</p>
+
+<p><a href="index.html">Gallery</a> · <a href="checking.html">Checking a small tile generator</a> · <a href="https://github.com/donkamonka17-spec/loomwork">loomwork on GitHub</a></p>
+</body>
+</html>

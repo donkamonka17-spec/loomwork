@@ -128,7 +128,10 @@ def main():
             tmps.append((tmp, path))
             with os.fdopen(fd, "wb") as f:
                 im.save(f, format="PNG")
+        mask = os.umask(0)
+        os.umask(mask)
         for tmp, path in tmps:
+            os.chmod(tmp, 0o666 & ~mask)
             os.replace(tmp, path)
     except OSError as e:
         for tmp, _ in tmps:

@@ -28,7 +28,7 @@ code{background:#e9ecef;padding:0 .2rem}
 <h2>The commands</h2>
 <p>Each row is one run (shown for twill; the other rows change only <code>--weave</code>). The page's images are regenerated with <code>tools/make_maps_page.sh</code>.</p>
 <pre>python3 loomwork.py --seed 4 --palette moss --size 128 --weave twill --out twill_cloth.png --height twill_height.png --normal twill_normal.png --roughness twill_roughness.png --ao twill_ao.png</pre>
-<p>Defaults were used for <code>--strength</code> (4), <code>--rough-range</code> (0.45 0.9) and <code>--ao-radius</code> (2). Two builds of the twenty files gave identical bytes on the machine used.</p>
+<p>For seed 4, <code>--weave auto</code> picked the mixed weave, so the auto and mixed rows are the same images. Defaults were used for <code>--strength</code> (4), <code>--rough-range</code> (0.45 0.9) and <code>--ao-radius</code> (2). Two builds of the twenty files gave identical bytes on the machine used.</p>
 <h2>Limits, plainly</h2>
 <ul>
 <li>The maps come from a simple model of the weave (threads that are over are raised, softened by a small filter). They are not measured cloth and not real geometry; the colours and the stitch accent are ignored by the maps.</li>

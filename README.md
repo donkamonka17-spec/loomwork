@@ -51,15 +51,18 @@ copy that it should fail on (exit 1):
 ## Checking another generator
 
 The checker's first argument can be any script that accepts
-`--seed N --palette P --size S --out FILE` and writes a square PNG. Two small
+`--seed N --palette P --size S --out FILE` and writes a square PNG. Three small
 examples are included. `mirror_gen.py` mirrors its pattern, so opposite edges
 match; `ramp_gen.py` is a plain ramp, so opposite edges differ at most sizes.
+`wrap_gen.py` wraps its coordinates periodically (mod size-1), so opposite edges
+match too; the checker exits 0 on it with a failure count of 0 (600 combinations).
 
 For a custom generator the rule is that opposite edges must match: column 0
 equals column size-1, and row 0 equals row size-1.
 
     python3 -I tools/check_tiling.py tools/examples/mirror_gen.py   # exits 0
     python3 -I tools/check_tiling.py tools/examples/ramp_gen.py     # exits 1
+    python3 -I tools/check_tiling.py tools/examples/wrap_gen.py     # exits 0
 
 Each run takes a couple of minutes. The "failure count" is the number of seam
 checks that failed, not the number of combinations; left-right and top-bottom
@@ -70,6 +73,8 @@ whose column size-2 equals column 1 (and row size-2 equals row 1), meaning the
 tile is a reflection about its seam; it is informational and does not affect PASS or FAIL.
 It reports only edge matching and repeatability; a tile can pass and still look
 poor. The examples ignore `--palette`, so the palette rows repeat one result.
+
+Releases: https://github.com/donkamonka17-spec/loomwork/releases
 
 ## Gallery
 

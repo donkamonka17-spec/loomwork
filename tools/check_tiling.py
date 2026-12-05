@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_tiling: run loomwork over sizes x palettes x seeds, measure seam
 mismatch when a tile sits next to itself, and check determinism.
-Run from anywhere: python3 -I tools/check_tiling.py [path/to/loomwork.py] [--weave NAME]
+Run from anywhere: python3 -I tools/check_tiling.py [path/to/loomwork.py] [--weave NAME] [--periodic]
 Default generator: ../loomwork.py relative to this file. Exit 0 = pass, 1 = fail.
 Demo of failure: python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py
 Temporary files go in a throwaway directory under the system temp location (set TMPDIR to change it) and are removed.
@@ -11,6 +11,9 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARGS = sys.argv[1:]
+PERIODIC = "--periodic" in ARGS  # check loomwork --periodic output instead
+if PERIODIC:
+    ARGS.remove("--periodic")
 if any(x in ("-h", "--help") for x in ARGS):
     print(__doc__)
     sys.exit(0)
@@ -36,7 +39,8 @@ SEEDS = range(1, 21)
 def gen(seed, pal, size, out):
     r = subprocess.run([sys.executable, "-I", GEN, "--seed", str(seed),
                         "--palette", pal, "--size", str(size), "--out", out]
-                       + (["--weave", WEAVE] if WEAVE is not None else []),
+                       + (["--weave", WEAVE] if WEAVE is not None else [])
+                       + (["--periodic"] if PERIODIC else []),
                        capture_output=True, text=True)
     return r.returncode == 0, r.stderr.strip()
 
@@ -77,9 +81,13 @@ def run(TMP):
                     print("  ERROR wrong size", im.size, size, pal, seed)
                     continue
                 px = im.load()
-                L = [px[0, y] for y in range(size)]
+                # mirrored tiles: the last line equals the first. Periodic tiles
+                # (--periodic): the last line equals line 1, mirrored about line 0,
+                # so the first line is not repeated at the join.
+                lo = 1 if PERIODIC else 0
+                L = [px[lo, y] for y in range(size)]
                 R = [px[size - 1, y] for y in range(size)]
-                T = [px[x, 0] for x in range(size)]
+                T = [px[x, lo] for x in range(size)]
                 B = [px[x, size - 1] for x in range(size)]
                 # tiled next to itself: right edge of tile meets left edge of copy
                 lr = seam(R, L, size)
@@ -88,6 +96,16 @@ def run(TMP):
                 tb_bad += tb > 0
                 lr_max = max(lr_max, lr)
                 tb_max = max(tb_max, tb)
+                if PERIODIC and size > 2:
+                    # the second mirror line: size//2 (even sizes: line m is the
+                    # axis, so m-1 == m+1; odd sizes: it lies between m and m+1)
+                    m = size // 2
+                    a_, b_ = (m - 1, m + 1) if size % 2 == 0 else (m, m + 1)
+                    mid = any(px[a_, y] != px[b_, y] for y in range(size)) or \
+                        any(px[x, a_] != px[x, b_] for x in range(size))
+                    if mid:
+                        lr_bad += 1
+                        print("  middle line not mirrored", size, pal, seed)
                 # reflection about the seam: col size-2 vs col 1 (is seam a mirror line?)
                 if size > 2:
                     refl_lr += all(px[size - 2, y] == px[1, y] for y in range(size))

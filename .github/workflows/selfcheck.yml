@@ -39,6 +39,9 @@ jobs:
         run: tools/selfcheck.sh
       - name: Run palettecheck
         run: python3 -I tools/palettecheck.py
+      - name: Run the periodic tiling check (latest Pillow only)
+        if: matrix.pillow == 'latest'
+        run: python3 -I tools/check_tiling.py --periodic
 
   broken-fixture:
     runs-on: ubuntu-latest

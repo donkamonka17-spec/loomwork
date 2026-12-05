@@ -8,6 +8,7 @@ Weaves a small square of woven, quilt-like cloth and saves it as a PNG or an SVG
 - `--palette`   indigo (default), madder, moss, ember or slate (lowercase); or your own 2 to 5 colours as `#rrggbb` separated by commas, all different, e.g. `--palette "#102030,#a0b0c0,#ff8800"`
 - `--size S`    side length in pixels, 8 to 4096 (default 256)
 - `--palette-from IMAGE`  take up to 5 dominant colours from an image file (any format Pillow reads; the alpha channel is dropped, so transparent pixels count with the colour stored for them; an animated image uses its first frame) instead of `--palette`; using both is an error. The colours chosen are printed as `palette: #rrggbb,...` (dark to light), so you can reuse them with `--palette`. Colours are found by median cut on a 128-pixel thumbnail, so for photographs they can differ between Pillow versions; an image with fewer than 2 distinct colours is refused. `python3 -I tools/palettecheck.py` checks the option on flat-colour images made on the spot
+- `--periodic`  a tile that repeats without a doubled line at the joins (see below); the default cloth is unchanged
 - `--weave W`  pattern family: `auto` (default: the seed picks one of three, as before, so existing seeds give the same files), `twill`, `basket` or `mixed`. The other choices a seed makes (colours, band widths, stitch) stay the same in every family; for some seeds two weaves still give identical pixels. Every weave is mirrored, so opposite edges match (the tiling check can be run per weave: `python3 -I tools/check_tiling.py --weave basket`)
 - `--out FILE`  where to write the image (required). A name ending in `.svg` (any case) writes SVG; any other name writes PNG
 - `--preview FILE`  also write the cloth repeated 2x2 (twice the side length; SVG if the name ends in `.svg`, else PNG), to see how it joins. It must be a different file from `--out`. Output is written all at once: if a write fails, no new file is left behind and an existing one is kept.
@@ -30,6 +31,8 @@ The cloth is mirrored left-right and top-bottom, so opposite edges are
 identical. Placed side by side, tiles join without a colour jump, but the
 mirroring leaves a one-pixel doubled line at each join (and, at even sizes,
 down the middle of each tile). Files carry only pixels, nothing else.
+
+`--periodic` removes the doubled line that mirroring leaves. The mirror lines then fall on line 0 and, at even sizes, on the middle line (`size // 2`); at odd sizes the second one falls between the two middle lines, so those two are equal. The last line equals line 1, so no line is repeated at a join and, at even sizes, none in the middle. Neighbouring lines can still be equal by chance, as anywhere in a cloth. The first and last lines are no longer equal, so the equal-edges test does not apply; `python3 -I tools/check_tiling.py --periodic` checks the reflection instead (including the middle line). The same seed gives a different cloth with `--periodic` than without it. Without the flag, output is unchanged.
 
 `samples/sample_NN.png` were made with `--seed NN --palette madder --size 256`.
 To check one:

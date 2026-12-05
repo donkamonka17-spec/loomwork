@@ -67,10 +67,12 @@ def preview(img):
 WEAVES = (("auto", None), ("twill", 0), ("basket", 1), ("mixed", 2))
 
 
-def build(seed, palette, size, weave="auto"):
+def build(seed, palette, size, weave="auto", periodic=False):
     rng = random.Random(seed)
     cols = [hexrgb(c) for c in palette]
-    half = (size + 1) // 2
+    # mirrored: the first and last line are equal (a doubled line when tiled);
+    # periodic: the mirror axes lie on lines 0 and size//2, so nothing repeats
+    half = size // 2 + 1 if periodic else (size + 1) // 2
     # warp and weft band colours and widths over one half, mirrored later
     def bands():
         out, n = [], 0
@@ -108,8 +110,12 @@ def build(seed, palette, size, weave="auto"):
     px = img.load()
     for y in range(size):
         for x in range(size):
-            qx = x if x < half else size - 1 - x
-            qy = y if y < half else size - 1 - y
+            if periodic:
+                qx = x if x < half else size - x
+                qy = y if y < half else size - y
+            else:
+                qx = x if x < half else size - 1 - x
+                qy = y if y < half else size - 1 - y
             px[x, y] = q[qy][qx]
     return img
 
@@ -170,7 +176,7 @@ def sheet_layout(n, size, seed=0):
     return cols, rows, cw, ch, gap
 
 
-def sheet(seed, palette, size, n, weave="auto"):
+def sheet(seed, palette, size, n, weave="auto", periodic=False):
     """n cloths, seeds seed..seed+n-1, in a grid with the seed under each."""
     cols, rows, cw, ch, gap = sheet_layout(n, size, seed)
     img = Image.new("RGB", (gap + cols * (cw + gap), gap + rows * (ch + gap)),
@@ -181,7 +187,8 @@ def sheet(seed, palette, size, n, weave="auto"):
         s = seed + i
         x = gap + (i % cols) * (cw + gap)
         y = gap + (i // cols) * (ch + gap)
-        img.paste(build(s, palette, size, weave), (x + (cw - size) // 2, y))
+        img.paste(build(s, palette, size, weave, periodic),
+                  (x + (cw - size) // 2, y))
         text = "seed %d" % s
         tw = draw.textlength(text, font=font)
         draw.text((x + (cw - tw) // 2, y + size + 2), text,
@@ -202,6 +209,10 @@ def main():
     p.add_argument("--weave", choices=[w for w, _ in WEAVES], default="auto",
                    help="pattern family: auto (the seed picks one, the "
                         "default), twill, basket or mixed")
+    p.add_argument("--periodic", action="store_true",
+                   help="make a tile that repeats without a doubled line at "
+                        "the joins (the first and last lines are then not "
+                        "equal; see the README)")
     p.add_argument("--out", required=True,
                    help="output file; a name ending in .svg writes SVG, "
                         "anything else PNG")
@@ -248,9 +259,9 @@ def main():
         print("palette: " + ",".join(pal))
     # plain save: no text chunks, no timestamps
     if a.sheet is not None:
-        outs = [(sheet(a.seed, pal, a.size, a.sheet, a.weave), a.out)]
+        outs = [(sheet(a.seed, pal, a.size, a.sheet, a.weave, a.periodic), a.out)]
     else:
-        img = build(a.seed, pal, a.size, a.weave)
+        img = build(a.seed, pal, a.size, a.weave, a.periodic)
         outs = [(img, a.out)]
     if a.preview and a.sheet is None:
         outs.append((preview(img), a.preview))

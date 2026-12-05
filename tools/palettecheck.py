@@ -6,6 +6,7 @@ Checks: flat blocks of 2, 3 and 5 colours give exactly those colours, dark to
 light; one colour is refused (exit 2); --palette and --palette-from together
 are refused (exit 2); a cloth made with --palette-from is byte-identical to
 one made with --palette given the printed colours; a missing file exits 2.
+Scratch files: under TMPDIR if set, else the current directory (never the system temp location).
 """
 import os
 import subprocess
@@ -32,7 +33,8 @@ def blocks(path, colours):
     im.save(path)
 
 
-with tempfile.TemporaryDirectory(prefix="palettecheck") as tmp:
+with tempfile.TemporaryDirectory(prefix="palettecheck",
+                                 dir=os.environ.get("TMPDIR") or os.getcwd()) as tmp:
     cases = {
         2: [(10, 20, 30), (240, 230, 220)],
         3: [(200, 30, 30), (30, 200, 30), (30, 30, 200)],

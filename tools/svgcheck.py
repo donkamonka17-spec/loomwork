@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check --out FILE.svg: byte-identical reruns, and rasterising the rects
 (tiny built-in rasterizer, no external tools) equals the PNG at 1x.
-Usage: python3 -I tools/svgcheck.py   (exit 0 pass, 1 fail)"""
+Usage: python3 -I tools/svgcheck.py   (exit 0 pass, 1 fail)
+Scratch files: under TMPDIR if set, else the current directory (never the system temp location)."""
 import os, re, subprocess, sys, tempfile
 from PIL import Image
 
@@ -34,7 +35,8 @@ def run(args):
 
 
 bad = []
-with tempfile.TemporaryDirectory(prefix="svgcheck") as tmp:
+with tempfile.TemporaryDirectory(prefix="svgcheck",
+                                 dir=os.environ.get("TMPDIR") or os.getcwd()) as tmp:
     for s in range(1, 13):
         pal = PAL[(s - 1) % 5]
         a, b, png = (os.path.join(tmp, n) for n in ("a.svg", "b.svg", "c.png"))

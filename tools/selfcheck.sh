@@ -3,6 +3,7 @@
 # Usage: tools/selfcheck.sh [generator.py]   (default: loomwork.py in the repo root)
 # Prints PASS or FAIL. Exit 0 = good, 1 = check failed, 2 = cannot run.
 # Try it on the broken copy: tools/selfcheck.sh tools/fixtures/broken_loomwork.py
+# Scratch files: under TMPDIR if set, else the current directory (never the system temp location).
 cd "$(dirname "$0")/.." || exit 2
 GEN=${1:-loomwork.py}
 [ -f "$GEN" ] || { echo "ERROR: generator not found: $GEN" >&2; exit 2; }
@@ -40,7 +41,8 @@ def run(seed, pal, size, out):
         return False
     return True
 
-with tempfile.TemporaryDirectory(prefix="selfcheck") as tmp:
+with tempfile.TemporaryDirectory(prefix="selfcheck",
+                                 dir=os.environ.get("TMPDIR") or os.getcwd()) as tmp:
     out = os.path.join(tmp, "t.png")
     # 1. gallery: seeds 1..12, palettes in rotation, 256 px (as in the README table)
     n = 0

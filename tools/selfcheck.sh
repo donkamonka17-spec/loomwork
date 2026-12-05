@@ -1,0 +1,65 @@
+#!/bin/sh
+# One-command self check: gallery bytes + a reduced tiling check.
+# Usage: tools/selfcheck.sh [generator.py]   (default: loomwork.py in the repo root)
+# Prints PASS or FAIL. Exit 0 = good, 1 = check failed, 2 = cannot run.
+# Try it on the broken copy: tools/selfcheck.sh tools/fixtures/broken_loomwork.py
+cd "$(dirname "$0")/.." || exit 2
+GEN=${1:-loomwork.py}
+[ -f "$GEN" ] || { echo "ERROR: generator not found: $GEN" >&2; exit 2; }
+command -v python3 >/dev/null 2>&1 || { echo "ERROR: python3 not found" >&2; exit 2; }
+python3 -I -c "import PIL" 2>/dev/null || {
+  echo "ERROR: Pillow is not installed. Install it with: python3 -m pip install Pillow" >&2
+  exit 2; }
+exec python3 -I - "$GEN" <<'PY'
+import os, subprocess, sys, tempfile, filecmp
+from PIL import Image
+
+gen = os.path.abspath(sys.argv[1])
+PAL = ["indigo", "madder", "moss", "ember", "slate"]
+bad = []
+
+def run(seed, pal, size, out):
+    r = subprocess.run([sys.executable, "-I", gen, "--seed", str(seed), "--palette", pal,
+                        "--size", str(size), "--out", out], capture_output=True, text=True)
+    if r.returncode != 0:
+        bad.append("generator failed (seed %s %s %s): %s" % (seed, pal, size, r.stderr.strip()[-200:]))
+        return False
+    return True
+
+with tempfile.TemporaryDirectory(prefix="selfcheck") as tmp:
+    out = os.path.join(tmp, "t.png")
+    # 1. gallery: seeds 1..12, palettes in rotation, 256 px (as in the README table)
+    n = 0
+    for s in range(1, 13):
+        pal = PAL[(s - 1) % 5]
+        ref = "gallery/cloth_%02d.png" % s
+        if not os.path.isfile(ref):
+            bad.append("missing " + ref); continue
+        if run(s, pal, 256, out):
+            n += 1
+            if not filecmp.cmp(out, ref, shallow=False):
+                bad.append("gallery differs: " + ref)
+    print("gallery: %d of 12 regenerated, %d problem(s) so far" % (n, len(bad)))
+    # 2. reduced tiling: 4 sizes x 5 palettes = 20 combos, one seed each
+    k = 0
+    for size in (8, 63, 64, 257):
+        for pal in PAL:
+            if not run(3, pal, size, out):
+                continue
+            k += 1
+            im = Image.open(out).convert("RGB"); px = im.load()
+            if im.size != (size, size):
+                bad.append("wrong size %s for %s" % (im.size, size)); continue
+            if any(px[0, y] != px[size - 1, y] for y in range(size)):
+                bad.append("left-right seam differs: %s %d" % (pal, size))
+            if any(px[x, 0] != px[x, size - 1] for x in range(size)):
+                bad.append("top-bottom seam differs: %s %d" % (pal, size))
+    print("tiling: %d of 20 combinations checked" % k)
+
+for b in bad[:10]:
+    print("  -", b)
+if len(bad) > 10:
+    print("  ... and %d more" % (len(bad) - 10))
+print("FAIL" if bad else "PASS")
+sys.exit(1 if bad else 0)
+PY

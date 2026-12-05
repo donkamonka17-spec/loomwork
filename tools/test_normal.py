@@ -106,6 +106,12 @@ class T(unittest.TestCase):
         self.assertEqual(len(set(maps.values())), 3)
         self.assertNotEqual(self.make().tobytes(), self.make("--periodic").tobytes())
 
+    def test_empty_name_refused(self):
+        r = run("--seed", "1", "--size", "16", "--out", self.p("o.png"),
+                "--normal", "")
+        self.assertEqual(r.returncode, 2)
+        self.assertFalse(os.path.exists(self.p("o.png")))
+
     def test_direction_convention(self):
         # one raised column: left flank faces left (red < 128), right flank faces right
         n = 8

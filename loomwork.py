@@ -285,6 +285,8 @@ def main():
     if not (math.isfinite(a.strength) and 0 < a.strength <= 100):
         p.error("strength must be above 0 and at most 100")
     if a.normal is not None:
+        if not a.normal:
+            p.error("--normal needs a file name")
         if a.sheet is not None:
             p.error("--normal cannot be used with --sheet")
         if is_svg(a.normal):

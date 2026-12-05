@@ -33,6 +33,23 @@ copy that it should fail on (exit 1):
 
     python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py
 
+## Checking another generator
+
+The checker's first argument can be any script that accepts
+`--seed N --palette P --size S --out FILE` and writes a square PNG. Two small
+examples are included. `mirror_gen.py` mirrors its pattern, so opposite edges
+match; `ramp_gen.py` is a plain ramp, so opposite edges differ at most sizes.
+
+    python3 -I tools/check_tiling.py tools/examples/mirror_gen.py   # exits 0
+    python3 -I tools/check_tiling.py tools/examples/ramp_gen.py     # exits 1
+
+Each run takes a couple of minutes. The "failure count" is the number of seam
+checks that failed, not the number of combinations; left-right and top-bottom
+seams are counted separately, so it can exceed the combination count. The checker also tests
+determinism, so a generator that depends on the clock or on random state fails.
+It reports only edge matching and repeatability; a tile can pass and still look
+poor. The examples ignore `--palette`, so the palette rows repeat one result.
+
 ## Gallery
 
 Twelve cloths, seeds 1 to 12, palettes in rotation, 256 pixels. Each command, run from the repo root, should reproduce its file byte for byte (checked with `cmp` on Pillow 12.1.1 only).

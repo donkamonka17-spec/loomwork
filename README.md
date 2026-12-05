@@ -10,6 +10,13 @@ Weaves a small square of woven, quilt-like cloth and saves it as a PNG.
 - `--out FILE`  where to write the PNG (required)
 - `--preview FILE`  also write the cloth repeated 2x2 (twice the side length), to see how it joins. It must be a different file from `--out`. Output is written all at once: if a write fails, no new file is left behind and an existing one is kept.
 
+- `--sheet N`   instead of one cloth, write a contact sheet of N cloths (1 to 64) in a grid: seeds `--seed` to `--seed+N-1`, same palette and size, with the seed printed under each tile. `--seed` must be 0 or more, `--preview` cannot be combined with it, and the sheet may not exceed 16384 pixels on a side. Same flags give the same file; each tile is pixel-identical to the cloth made with that seed alone (the tile sits inside a light margin; the printed label uses Pillow's built-in font, so the label pixels may differ on other Pillow versions).
+
+    python3 loomwork.py --seed 1 --palette madder --size 128 --sheet 6 --out sheet.png
+    cmp sheet.png samples/sheet_madder_01-06.png
+
+`samples/sheet_madder_01-06.png` is that command's output (seeds 1 to 6, madder, 128 pixels per tile).
+
 The cloth is mirrored left-right and top-bottom, so opposite edges are
 identical. Placed side by side, tiles join without a colour jump, but the
 mirroring leaves a one-pixel doubled line at each join (and, at even sizes,

@@ -2,9 +2,10 @@
 """loomwork: tileable, mirror-symmetric woven/quilt-style PNGs."""
 import argparse
 import tempfile
+import math
 import os
 import random
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 PALETTES = {
     "indigo": ["#14213d", "#274c77", "#6096ba", "#a3cef1", "#e7ecef", "#c9a227"],
@@ -89,6 +90,38 @@ def build(seed, palette, size):
     return img
 
 
+SHEET_MAX = 64      # most tiles on one sheet
+SHEET_SIDE_MAX = 16384  # longest allowed side of a sheet, in pixels
+
+
+def sheet_layout(n, size):
+    """Columns, rows, cell width/height and gap for an n-tile sheet."""
+    cols = math.isqrt(n - 1) + 1
+    rows = -(-n // cols)
+    gap, label = 8, 16
+    cw, ch = max(size, 48), size + label
+    return cols, rows, cw, ch, gap
+
+
+def sheet(seed, palette, size, n):
+    """n cloths, seeds seed..seed+n-1, in a grid with the seed under each."""
+    cols, rows, cw, ch, gap = sheet_layout(n, size)
+    img = Image.new("RGB", (gap + cols * (cw + gap), gap + rows * (ch + gap)),
+                    (241, 243, 245))
+    draw = ImageDraw.Draw(img)
+    font = ImageFont.load_default()
+    for i in range(n):
+        s = seed + i
+        x = gap + (i % cols) * (cw + gap)
+        y = gap + (i // cols) * (ch + gap)
+        img.paste(build(s, palette, size), (x + (cw - size) // 2, y))
+        text = "seed %d" % s
+        tw = draw.textlength(text, font=font)
+        draw.text((x + (cw - tw) // 2, y + size + 2), text,
+                  fill=(33, 37, 41), font=font)
+    return img
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed", type=int, default=0)
@@ -97,6 +130,9 @@ def main():
     p.add_argument("--size", type=int, default=256)
     p.add_argument("--out", required=True)
     p.add_argument("--preview", help="also write a 2x2 tiled PNG here")
+    p.add_argument("--sheet", type=int, metavar="N",
+                   help="write a contact sheet of N cloths (1..%d), seeds "
+                        "--seed to --seed+N-1, instead of one cloth" % SHEET_MAX)
     a = p.parse_args()
     try:
         pal = parse_palette(a.palette)
@@ -113,10 +149,24 @@ def main():
             p.error("is a folder, not a file: " + path)
     if a.preview and os.path.abspath(a.preview) == os.path.abspath(a.out):
         p.error("--out and --preview must be different files")
+    if a.sheet is not None:
+        if not 1 <= a.sheet <= SHEET_MAX:
+            p.error("sheet must be 1..%d" % SHEET_MAX)
+        if a.seed < 0:
+            p.error("--sheet needs a seed of 0 or more")
+        if a.preview:
+            p.error("--preview cannot be used with --sheet")
+        cols, rows, cw, ch, gap = sheet_layout(a.sheet, a.size)
+        if max(gap + cols * (cw + gap), gap + rows * (ch + gap)) > SHEET_SIDE_MAX:
+            p.error("sheet would be wider or taller than %d pixels; "
+                    "use a smaller --size or --sheet" % SHEET_SIDE_MAX)
     # plain save: no text chunks, no timestamps
-    img = build(a.seed, pal, a.size)
-    outs = [(img, a.out)]
-    if a.preview:
+    if a.sheet is not None:
+        outs = [(sheet(a.seed, pal, a.size, a.sheet), a.out)]
+    else:
+        img = build(a.seed, pal, a.size)
+        outs = [(img, a.out)]
+    if a.preview and a.sheet is None:
         outs.append((preview(img), a.preview))
     # write every file under a temporary name first, then move them into
     # place, so a failed write leaves no partial output

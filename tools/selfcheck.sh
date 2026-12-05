@@ -76,6 +76,28 @@ with tempfile.TemporaryDirectory(prefix="selfcheck") as tmp:
             if any(px[x, 0] != px[x, size - 1] for x in range(size)):
                 bad.append("top-bottom seam differs: %s %d" % (pal, size))
     print("tiling: %d of 20 combinations checked" % k)
+    # 3. contact sheet: deterministic, and each tile matches its single cloth
+    sh1, sh2 = os.path.join(tmp, "s1.png"), os.path.join(tmp, "s2.png")
+    sargs = ["--seed", "1", "--palette", "madder", "--size", "64", "--sheet", "4"]
+    ok = True
+    for o in (sh1, sh2):
+        r = subprocess.run([sys.executable, "-I", gen] + sargs + ["--out", o],
+                           capture_output=True, text=True)
+        ok = ok and r.returncode == 0 and os.path.isfile(o)
+    if not ok:
+        bad.append("sheet: generator failed or wrote no file")
+    elif open(sh1, "rb").read() != open(sh2, "rb").read():
+        bad.append("sheet: same flags gave different bytes")
+    else:
+        sheet = Image.open(sh1).convert("RGB")
+        # layout: 2 columns, 8 px gap, cells 64 wide and 80 tall (see loomwork.py)
+        for i in range(4):
+            if not run(1 + i, "madder", 64, out):
+                break
+            x, y = 8 + (i % 2) * 72 + 0, 8 + (i // 2) * 88
+            if sheet.crop((x, y, x + 64, y + 64)).tobytes() != pixels(out)[2]:
+                bad.append("sheet: tile for seed %d differs" % (1 + i))
+    print("sheet: checked")
 
 for b in bad[:10]:
     print("  -", b)

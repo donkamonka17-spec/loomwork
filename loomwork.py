@@ -29,6 +29,8 @@ def parse_palette(text):
     if not ok:
         raise ValueError("palette must be one of %s or 2-5 colours like "
                          "#14213d,#e7ecef" % ", ".join(sorted(PALETTES)))
+    if len({c.lower() for c in parts}) != len(parts):
+        raise ValueError("palette colours must all differ")
     return parts
 
 
@@ -105,17 +107,28 @@ def main():
         d = os.path.dirname(path) if path else ""
         if d and not os.path.isdir(d):
             p.error("folder does not exist: " + d)
+    if a.preview and os.path.abspath(a.preview) == os.path.abspath(a.out):
+        p.error("--out and --preview must be different files")
     # plain save: no text chunks, no timestamps
     img = build(a.seed, pal, a.size)
     outs = [(img, a.out)]
     if a.preview:
         outs.append((preview(img), a.preview))
-    for im, path in outs:
-        try:
-            im.save(path, format="PNG")
-        except OSError as e:
-            p.error("cannot write %s: %s" % (path, e.strerror or e))
-
+    # write every file under a temporary name first, then move them into
+    # place, so a failed write leaves no partial output
+    tmps = []
+    try:
+        for im, path in outs:
+            tmp = path + ".part"
+            tmps.append((tmp, path))
+            im.save(tmp, format="PNG")
+        for tmp, path in tmps:
+            os.replace(tmp, path)
+    except OSError as e:
+        for tmp, _ in tmps:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        p.error("cannot write output: %s" % (e.strerror or e))
 
 if __name__ == "__main__":
     main()

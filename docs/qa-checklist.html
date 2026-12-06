@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checking a tileable texture before you ship it</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#212529;background:#f8f9fa;line-height:1.55}
+code{background:#e9ecef;padding:0 .2rem}
+pre{background:#e9ecef;padding:.5rem;overflow-x:auto}pre code{padding:0}
+</style>
+</head>
+<body>
+<h1>Checking a tileable texture before you ship it</h1>
+<p>Every command below was run against the loomwork command line (Pillow 12.x, Python 3) in a scratch directory, and the output quoted is what it printed. Commands run from the repository root. loomwork has no flag for a 3x3 repeat or for an edge compare of an arbitrary image, so steps 2 and 3 use a small helper, <code>tools/edge.py</code>, which needs Pillow.</p>
+<h2>1. Make the tile and a 2x2 preview</h2>
+<pre><code>python3 loomwork.py --seed 7 --palette madder --size 256 --out c.png --preview c2x2.png</code></pre>
+<p><code>--preview</code> writes the tile repeated 2x2 (twice the side). Open it and look at the joins before reading any number. Add <code>--periodic</code> for a tile with no doubled line at the joins.</p>
+<h2>2. Seam test in a 3x3 repeat</h2>
+<pre><code>python3 -I tools/edge.py c.png c-3x3.png</code></pre>
+<p>It prints <code>wrote c-3x3.png (768, 768)</code>. Look at the middle tile: all four of its joins are visible, including the corners. A 2x2 shows only one join per direction.</p>
+<h2>3. Edge compare</h2>
+<p>The same command prints the mean absolute difference (0 to 255) between pixel lines. For the default cloth above:</p>
+<pre><code>col 0 vs last: 0.0
+row 0 vs last: 0.0
+col last vs 1 (periodic check): 47.76
+row last vs 1 (periodic check): 67.48</code></pre>
+<p>For a default (mirrored) loomwork tile the first and last columns and rows must be equal (0.0). With <code>--periodic</code> they are not equal by design, and the check flips: last vs 1 is 0.0 (first vs last was 38.64 for columns and 66.0 for rows, seed 7, madder, size 128). Which test applies depends on how the tile was made, so do not read 47.76 as a failure on a periodic tile. For a texture from another tool, use the test that matches how it wraps. Equal first and last lines is the test for a tile that repeats with its edge line doubled; last vs 1 applies to a tile with no doubled line. Any tile whose first and last columns are equal shows a doubled line when repeated, mirrored or not, even when the edge number is 0.</p>
+<p>Equal edges only prove that the colours meet. Look for the doubled line in the 3x3 view; that is what <code>--periodic</code> removes.</p>
+<h2>4. loomwork's own checkers</h2>
+<pre><code>python3 -I tools/check_tiling.py                       # 600 combinations, about 2 minutes
+python3 -I tools/check_tiling.py --weave basket        # one weave
+python3 -I tools/check_tiling.py --periodic            # reflection check for periodic tiles
+python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py   # must FAIL
+bash tools/selfcheck.sh                                # gallery pixels + reduced tiling check</code></pre>
+<p>Observed: <code>--weave basket</code> ended <code>combinations: 600  failure count: 0</code> and <code>RESULT: PASS</code>; the broken fixture ended <code>failure count: 600</code> and <code>RESULT: FAIL</code>. Run the broken fixture once: a check that cannot fail tells you nothing. Exit codes: 0 pass, 1 fail. The checker only tests edge matching and repeatability; a tile can pass and still look poor.</p>
+<h2>5. Palette and banding</h2>
+<pre><code>python3 loomwork.py --seed 7 --palette-from c.png --size 64 --out pf.png</code></pre>
+<p>This prints <code>palette: #50161c,#733f42,#ac7c74,#d1b3a6,#e8d3c5</code> (up to 5 dominant colours, dark to light), which can be given back as <code>--palette "#50161c,..."</code>. Few, well-spaced colours in that list is the quick banding check. <code>tools/edge.py</code> also prints <code>distinct colours: 18</code> for the 256 pixel tile (5 palette colours plus shading). A smooth gradient texture would be expected to show many more; a handful on a gradient means banding.</p>
+<pre><code>python3 -I tools/palettecheck.py    # PASS: checks --palette-from on flat-colour images</code></pre>
+<h2>6. SVG viewBox sanity</h2>
+<pre><code>python3 loomwork.py --seed 7 --palette madder --size 32 --out c.svg
+grep -o 'width="[0-9]*" height="[0-9]*" viewBox="[^"]*"' c.svg
+grep -c '&lt;rect' c.svg</code></pre>
+<p>Printed <code>width="32" height="32" viewBox="0 0 32 32"</code> and 540 rects. Width, height and viewBox must agree with the pixel size, or the tile scales and the seams blur. SVG is large (one rect per run of same colour); loomwork refuses over about 32 MiB (exit 2, nothing written).</p>
+<pre><code>python3 -I tools/svgcheck.py     # "svg: 12 cloths checked, 0 problem(s)", PASS</code></pre>
+<h2>7. Power-of-two size</h2>
+<p>The first line of <code>tools/edge.py</code> output is <code>size 256 256 pow2</code> (or <code>NOT pow2</code>). loomwork accepts any size from 8 to 4096; <code>--size 100</code> ran fine (exit 0, edges equal) and was reported as NOT pow2. Power of two matters for mipmaps and some engines, not for loomwork's own seams, so treat it as a rule for your ship target.</p>
+<h2>8. Maps that must tile too</h2>
+<pre><code>python3 loomwork.py --seed 7 --palette madder --size 64 --normal n.png --height h.png --out c64.png</code></pre>
+<p>Ran, exit 0. These maps wrap exactly but are not mirror-symmetric, so the equal-edges test does not apply to them (see the README).</p>
+<h2>Order</h2>
+<p>Look (2x2, then 3x3), measure, fix the cause, look again. Passing numbers are not proof.</p>
+<h2>Not checked</h2>
+<ul>
+<li>The <code>--periodic</code> checker run was only checked for exit status 0 in this write-up.</li>
+<li>The default 600-combination run was not repeated for this page (the basket run was); <code>--roughness</code>, <code>--ao</code> and <code>--sheet</code> were not exercised.</li>
+<li>That a smooth gradient shows hundreds of colours is an expectation, not a measurement.</li>
+<li>Nothing here was tried on images made by other tools.</li>
+</ul>
+<p><a href="index.html">Gallery</a> · <a href="qa-checklist.html">QA checklist</a> · <a href="troubleshooting.html">Troubleshooting</a> · <a href="https://github.com/donkamonka17-spec/loomwork">loomwork on GitHub</a></p>
+</body>
+</html>

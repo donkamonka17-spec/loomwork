@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why does my tiled texture show seams or repeats?</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#212529;background:#f8f9fa;line-height:1.55}
+code{background:#e9ecef;padding:0 .2rem}
+pre{background:#e9ecef;padding:.5rem;overflow-x:auto}pre code{padding:0}
+</style>
+</head>
+<body>
+<h1>Why does my tiled texture show seams or repeats?</h1>
+<p>Commands were run with the loomwork command line in a scratch folder (Python 3, Pillow); "Observed" lines are what was printed or measured, and anything not run is marked unverified. Edge numbers are the mean absolute difference of one pixel line against another (0 to 255), from <code>tools/edge.py</code> (see the <a href="qa-checklist.html">QA checklist</a>).</p>
+<p>Always start here: make the tile and a 2x2 preview, and look at the joins before any number.</p>
+<pre><code>python3 loomwork.py --seed 7 --palette madder --size 128 --out a.png --preview a2.png</code></pre>
+<p>Observed: exit 0; a2.png is 256x256 (twice the side). Edge check on a.png: first column vs last 0.0, first row vs last 0.0.</p>
+<h2>A faint doubled line where tiles meet</h2>
+<p>Cause: the default tile is mirrored, so the first and last lines are identical. Tiles join with no colour jump, but those two equal lines sit side by side at every join. Avoid it: add <code>--periodic</code>.</p>
+<pre><code>python3 loomwork.py --seed 7 --palette madder --size 128 --periodic --out p.png --preview p2.png</code></pre>
+<p>Observed: exit 0. Default tile: first vs last column 0.0, last vs second column 39.67 (last vs second row 69.72). With <code>--periodic</code>: first vs last column 38.64 (rows 66.0), last vs second column 0.0 (rows 0.0). The last line now equals line 1 instead of line 0, so no line is repeated at the join. Caveat: the same seed gives a different cloth with <code>--periodic</code>; it is not the same picture minus a line.</p>
+<p>Confirm by eye: put two copies side by side (or open the 2x2 preview) and zoom on the join in the middle. At 8x, the default tile showed a band of equal-colour pixels two wide, mirrored left and right of the join; the periodic tile showed no such pair.</p>
+<h2>My edge-matching test fails on a --periodic tile</h2>
+<p>Cause: the test "first column equals last column" is for tiles that repeat with a doubled line. A tile with no doubled line has last equal to line 1 instead, so 38.64 above is not a failure. Use the check that matches the tile. loomwork's own:</p>
+<pre><code>python3 -I tools/check_tiling.py --periodic</code></pre>
+<p>Observed: run from a copy of the repository in a scratch folder with <code>python3 -I</code>, it took 1m42s, ended <code>combinations: 600  failure count: 0</code> and <code>RESULT: PASS</code>, exit 0. Without the flag the same script checks default tiles. It only tests edges and repeatability; a tile can pass and still look poor.</p>
+<h2>The pattern looks mirrored, symmetrical or kaleidoscope-like</h2>
+<p>Cause: every loomwork cloth is mirrored left-right and top-bottom inside the tile, and <code>--periodic</code> does not change that. You cannot turn it off, but you can choose a different weave or seed.</p>
+<pre><code>python3 loomwork.py --seed 7 --palette madder --size 64 --weave twill --out w_twill.png
+(same with --weave basket and --weave mixed)</code></pre>
+<p>Observed: all three exit 0; the twill and basket files differ, and so do basket and mixed. The README notes that for some seeds two weaves can still give identical pixels. Confirm by eye: look at the cross at the centre of each join in the 2x2 preview.</p>
+<h2>The same blob or stripe jumps out across a big surface</h2>
+<p>Cause: a small tile repeated many times shows its biggest feature again and again. This is a property of any tile, not a seam, and the evidence here is general practice, not a measurement. Compare several seeds at once, pick one with no dominant feature, and make the tile larger (<code>--size</code> up to 4096; large sizes are slow).</p>
+<pre><code>python3 loomwork.py --seed 1 --palette madder --size 64 --sheet 6 --out sheet.png</code></pre>
+<p>Observed: exit 0; sheet.png is 224x184, six cloths for seeds 1 to 6 with the seed printed under each (only the size was checked). <code>--sheet</code> cannot be combined with <code>--preview</code> (exit 2, <code>--preview cannot be used with --sheet</code>) or with <code>--normal</code> (exit 2, <code>--normal cannot be used with --sheet</code>); the same is documented for <code>--roughness</code>, <code>--ao</code> and <code>--height</code> but was not run. Then make your pick alone with <code>--seed N --preview</code>. Confirm by eye: step back from the 2x2 preview or squint; anything that stands out is the repeat.</p>
+<h2>The colours are wrong or banded after I took them from a picture</h2>
+<p>Cause: <code>--palette-from</code> takes at most 5 dominant colours (median cut on a 128-pixel thumbnail), so a photograph can give a muddy or very dark or light set. Read the printed palette and reuse or edit it with <code>--palette</code>.</p>
+<pre><code>python3 loomwork.py --seed 7 --size 64 --palette-from a.png --out pf.png
+python3 loomwork.py --seed 7 --size 64 --palette "#102030,#a0b0c0,#ff8800" --out cp.png</code></pre>
+<p>Observed: the first printed <code>palette: #2d090c,#3e0c11,#7c3a45,#e2aa91,#f6e8d8</code>, exit 0; the second exit 0. Giving both <code>--palette</code> and <code>--palette-from</code> is an error (exit 2, "use either --palette or --palette-from, not both"). Fewer than 2 distinct colours in the image is refused according to the README (not run). Note that the first two colours printed are both very dark and close together, the kind of result to edit by hand.</p>
+<h2>The normal, height, roughness or AO map shows a line when tiled</h2>
+<p>Cause: usually a map made another way. loomwork's maps wrap around the edges, so they tile exactly, but they are not mirror-symmetric, so the "first edge equals last edge" test does not apply to them. Make them in the same run as the colour tile, with the same flags.</p>
+<pre><code>python3 loomwork.py --seed 7 --size 64 --palette madder --periodic --normal n.png --height h.png --roughness r.png --ao ao.png --out m.png</code></pre>
+<p>Observed: exit 0, all five files written (the maps were not viewed or tiled for this page; the README says the exactness was checked against a 3x3 tiling of the height field). The normal map convention is +Y up (OpenGL); a renderer expecting the other convention will show lighting that looks reversed, which is not a seam. The height model is a simple weave model, not real cloth.</p>
+<h2>The SVG is blurry at the joins or will not write</h2>
+<p>Cause: the SVG was scaled so pixels no longer land on the grid, or the file would exceed about 32 MiB. Draw at 1x or whole-number multiples, and use PNG for big sizes.</p>
+<pre><code>python3 loomwork.py --seed 7 --size 64 --palette madder --out t.svg
+python3 loomwork.py --seed 7 --size 4096 --palette madder --out big.svg</code></pre>
+<p>Observed: the first wrote an SVG with <code>width="64" height="64" viewBox="0 0 64 64"</code>; the second refused with exit 2, the message beginning <code>SVG would be larger than 32 MiB; use a smaller --size or write PNG</code>. The blur from non-integer scaling is expected but was not tested.</p>
+<h2>Size surprises</h2>
+<p><code>--size</code> accepts 8 to 4096; 4 is refused (exit 2, <code>size must be 8..4096</code>). A non-power-of-two size such as 100 ran (exit 0; edges equal, 0.0). Power of two matters for some engines' mipmaps, not for loomwork's seams.</p>
+<h2>Not checked</h2>
+<ul>
+<li>Blur from scaling an SVG; real-engine behaviour of normal-map conventions.</li>
+<li>The <code>--roughness</code>, <code>--ao</code> and <code>--height</code> refusals with <code>--sheet</code>; the "fewer than 2 colours" refusal.</li>
+<li>Images from other tools.</li>
+</ul>
+<p><a href="index.html">Gallery</a> · <a href="qa-checklist.html">QA checklist</a> · <a href="troubleshooting.html">Troubleshooting</a> · <a href="https://github.com/donkamonka17-spec/loomwork">loomwork on GitHub</a></p>
+</body>
+</html>

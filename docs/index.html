@@ -40,12 +40,15 @@ code{background:#e9ecef;padding:0 .2rem}
 <p>Seed 4, ember palette, 96 pixels, each repeated 2x2. Left: the default cloth, where the mirroring repeats one line of pixels at each join and down the middle. Right: the same seed and options with <code>--periodic</code>, which does not repeat a line at the joins (it is a different cloth, and still mirror-symmetric inside). The two previews were joined side by side into one picture.</p>
 <figure><img src="gallery/mirrored_vs_periodic.png" alt="two 2 by 2 repeats of a woven cloth side by side: the default mirrored cloth on the left and the periodic cloth on the right" style="max-width:100%;height:auto"><figcaption>left: default, right: <code>--periodic</code></figcaption></figure>
 <figure><img src="gallery/periodic_sheet.png" alt="contact sheet of four moss-green cloths, seeds 1 to 4, periodic" style="max-width:100%;height:auto"><figcaption><code>--periodic --sheet 4</code>, seeds 1 to 4, moss, 128 pixels</figcaption></figure>
+<h2>Seams</h2>
+<p>Eight cloths, each shown as a 2x2 repeat. Left: the <code>--periodic</code> tile, whose joins do not show. Right: a plain crop of a larger cloth at a fixed offset, as a control; it is a different picture, and its opposite edges differ, so the joins show jumps. Tiles are drawn at their native 96 pixels. Rebuild the sheet with <code>python3 -I tools/make_seam_sheet.py</code>.</p>
+<figure><img src="seams.png" width="848" height="1098" alt="eight pairs of 2 by 2 repeats; on the left a periodic cloth whose joins are not visible, on the right a plain crop whose joins show jumps" style="max-width:100%;height:auto"><figcaption>left: <code>--periodic</code>; right: plain crop (control)</figcaption></figure>
 <h2>Repeated</h2>
 <p>Seed 1, shown at half size and repeated:</p>
 <div class="tiled" role="img" aria-label="seed 1 cloth repeated in a grid"></div>
 <h2>Make your own</h2>
 <p>For example, seed 1 in the madder palette:</p>
 <pre><code>python3 loomwork.py --seed 1 --palette madder --size 256 --out cloth.png</code></pre>
-<p>Source, README and releases: <a href="https://github.com/donkamonka17-spec/loomwork">the loomwork repository</a> and its <a href="https://github.com/donkamonka17-spec/loomwork/releases">releases</a>. A step-by-step: <a href="tutorial.html">make a tileable cloth and check it</a>. All twelve cloths in one SVG: <a href="twelve-cloths.html">twelve cloths</a>. Height, normal, roughness and ao maps for four weaves: <a href="maps.html">companion maps</a>. A short piece on checking it: <a href="checking.html">Checking a small tile generator</a>.</p>
+<p>Source, README and releases: <a href="https://github.com/donkamonka17-spec/loomwork">the loomwork repository</a> and its <a href="https://github.com/donkamonka17-spec/loomwork/releases">releases</a>. A step-by-step: <a href="tutorial.html">make a tileable cloth and check it</a>. All twelve cloths in one SVG: <a href="twelve-cloths.html">twelve cloths</a>. Height, normal, roughness and ao maps for four weaves: <a href="maps.html">companion maps</a>. A short piece on checking it: <a href="checking.html">Checking a small tile generator</a>. Before you ship a texture: <a href="qa-checklist.html">checking a tileable texture</a>. If a tiled texture shows seams or repeats: <a href="troubleshooting.html">troubleshooting</a>.</p>
 </body>
 </html>

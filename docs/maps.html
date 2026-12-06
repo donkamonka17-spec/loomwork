@@ -29,6 +29,10 @@ code{background:#e9ecef;padding:0 .2rem}
 <p>Each row is one run (shown for twill; the other rows change only <code>--weave</code>). The page's images are regenerated with <code>tools/make_maps_page.sh</code>.</p>
 <pre>python3 loomwork.py --seed 4 --palette moss --size 128 --weave twill --out twill_cloth.png --height twill_height.png --normal twill_normal.png --roughness twill_roughness.png --ao twill_ao.png</pre>
 <p>For seed 4, <code>--weave auto</code> picked the mixed weave, so the auto and mixed rows are the same images. Defaults were used for <code>--strength</code> (4), <code>--rough-range</code> (0.45 0.9) and <code>--ao-radius</code> (2). Two builds of the twenty files gave identical bytes on the machine used.</p>
+<h2>Packed: <code>--orm</code></h2>
+<p><code>--orm FILE</code> writes one RGB PNG that packs three maps from the same height field: the ao map in red, the roughness map in green and a constant 0 (metallic) in blue. Each channel is byte-for-byte the matching grayscale map. The channel layout (AO, roughness, metallic as R, G, B) is a convention; it has not been tested in any engine here, and no packed image is shown on this page.</p>
+<pre>python3 loomwork.py --seed 4 --palette moss --size 128 --weave twill --out twill_cloth.png --orm twill_orm.png</pre>
+<p>This run wrote a 854-byte <code>twill_orm.png</code> (128 by 128, defaults for <code>--rough-range</code> and <code>--ao-radius</code>) on the machine used; the size can differ with other Pillow and zlib versions.</p>
 <h2>Limits, plainly</h2>
 <ul>
 <li>The maps come from a simple model of the weave (threads that are over are raised, softened by a small filter). They are not measured cloth and not real geometry; the colours and the stitch accent are ignored by the maps.</li>

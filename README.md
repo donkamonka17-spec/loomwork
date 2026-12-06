@@ -10,6 +10,21 @@ Example:
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png
 
+Tip: to look at a cloth repeated 4x4, tile it with Pillow (only a 2x2 `--preview` exists; there is no 4x4 flag):
+
+    python3 - <<'EOF'
+    from PIL import Image
+    t = Image.open("cloth.png").convert("RGB")
+    w, h = t.size
+    out = Image.new("RGB", (4 * w, 4 * h))
+    for y in range(4):
+        for x in range(4):
+            out.paste(t, (x * w, y * h))
+    out.save("tiled4x4.png")
+    EOF
+
+Run on the cloth above, this writes a 1024 x 1024 PNG.
+
 Patterns: twill, basket weave or a mix (`--weave`). The result is a tileable texture: opposite edges match. With `--periodic` the tile also has no doubled line at the joins. It can also take its colours from a picture: `--palette-from` picks up to 5 dominant colours (median cut).
 
 Determinism: the same seed and options give the same file, byte for byte, on the same Pillow version. CI checks 80 outputs at size 64 on Linux with Python 3.12: pixels match, and the file bytes were also identical, on Pillow 10.4.0, 11.3.0 and latest; other sizes, systems and versions are untested, see `tools/test_hashes.py`.
@@ -17,7 +32,7 @@ Determinism: the same seed and options give the same file, byte for byte, on the
 - `--seed N`    whole number (default 0); same seed and options give the same file, byte for byte; a negative seed is treated as its absolute value (checked only for -5 against 5)
 - `--palette`   indigo (default), madder, moss, ember or slate (lowercase); or your own 2 to 5 colours as `#rrggbb` separated by commas, all different, e.g. `--palette "#102030,#a0b0c0,#ff8800"`; an invalid value is echoed back in the error, and an output or map file whose name does not end in `.png` or `.svg` is still written as PNG, with a one-line warning on stderr
 - `--size S`    side length in pixels, 8 to 4096 (default 256)
-- `--palette-from IMAGE`  take up to 5 dominant colours from an image file (any format Pillow reads; the alpha channel is dropped, so transparent pixels count with the colour stored for them; an animated image uses its first frame) instead of `--palette`; using both is an error, and IMAGE must not be the same file as `--out` or `--preview` (exit 2). The colours chosen are printed as `palette: #rrggbb,...` (dark to light), so you can reuse them with `--palette`. Colours are found by median cut on a 128-pixel thumbnail, so for photographs they can differ between Pillow versions; an image with fewer than 2 distinct colours, or more than 50 million pixels (checked from the file header, before decoding), is refused. `python3 -I tools/palettecheck.py` checks the option on flat-colour images made on the spot
+- `--palette-from IMAGE`  take up to 5 dominant colours from an image file (any format Pillow reads; the alpha channel is dropped, so transparent pixels count with the colour stored for them; an animated image uses its first frame) instead of `--palette`; using both is an error, and IMAGE must not be the same file as `--out` or `--preview` (exit 2). The colours chosen are printed as `palette: #rrggbb,...` (dark to light), so you can reuse them with `--palette`. Colours are found by median cut on a 128-pixel thumbnail, so for photographs they can differ between Pillow versions; they can also be near-duplicate shades, and a small accent colour can be missed (see `docs/limits.html`); an image with fewer than 2 distinct colours, or more than 50 million pixels (checked from the file header, before decoding), is refused. `python3 -I tools/palettecheck.py` checks the option on flat-colour images made on the spot
 - `--periodic`  a tile that repeats with no doubled line at the joins (see below); it is still mirror-symmetric inside the tile, and the default cloth is unchanged
 - `--weave W`  pattern family: `auto` (default: the seed picks one of three, as before, so existing seeds give the same files), `twill`, `basket` or `mixed`. The other choices a seed makes (colours, band widths, stitch) stay the same in every family; for some seeds two weaves still give identical pixels. Every weave is mirrored, so opposite edges match (the tiling check can be run per weave: `python3 -I tools/check_tiling.py --weave basket`)
 - `--out FILE`  where to write the image (required). A name ending in `.svg` (any case) writes SVG; any other name writes PNG

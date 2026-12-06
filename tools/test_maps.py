@@ -171,5 +171,21 @@ class T(unittest.TestCase):
         r = run("--out", self.p("c.png"), "--ao", self.p("hard.png"))
         self.assertEqual(r.returncode, 2); self.assertIn("different", r.stderr)
 
+    def test_ux_warnings_and_palette_message(self):
+        r = run("--size", "16", "--out", self.p("a.JPG"), "--preview", self.p("b.png"),
+                "--ao", self.p("c.bmp"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        w = [l for l in r.stderr.splitlines() if l.startswith("warning:")]
+        self.assertEqual(len(w), 2, r.stderr)
+        self.assertIn("a.JPG will be written as PNG; only .svg is special", w[0])
+        self.assertIn("c.bmp", w[1])
+        r = run("--size", "16", "--out", self.p("ok.PNG"), "--preview", self.p("ok.svg"))
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertEqual(r.stderr, "")
+        r = run("--size", "16", "--palette", "Indigo", "--out", self.p("z.png"))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("palette must be one of", r.stderr)
+        self.assertIn("'Indigo'", r.stderr); self.assertIn("lowercase", r.stderr)
+        self.assertIn("#102030,#a0b0c0", r.stderr)
+
 if __name__ == "__main__":
     unittest.main()

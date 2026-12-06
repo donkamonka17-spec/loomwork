@@ -4,6 +4,7 @@ import argparse
 from array import array
 from itertools import accumulate, repeat
 from operator import add, mul, sub
+import sys
 import tempfile
 import math
 import os
@@ -33,7 +34,10 @@ def parse_palette(text):
         all(ch in "0123456789abcdefABCDEF" for ch in c[1:]) for c in parts)
     if not ok:
         raise ValueError("palette must be one of %s or 2-5 colours like "
-                         "#14213d,#e7ecef" % ", ".join(sorted(PALETTES)))
+                         "#14213d,#e7ecef (got %r; names are lowercase; "
+                         "a colour list is hex like #102030,#a0b0c0, each "
+                         "with its #, so quote it in a shell)"
+                         % (", ".join(sorted(PALETTES)), text))
     if len({c.lower() for c in parts}) != len(parts):
         raise ValueError("palette colours must all differ")
     return parts
@@ -440,6 +444,10 @@ def main():
         if max(gap + cols * (cw + gap), gap + rows * (ch + gap)) > SHEET_SIDE_MAX:
             p.error("sheet would be wider or taller than %d pixels; "
                     "use a smaller --size or --sheet" % SHEET_SIDE_MAX)
+    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.height):
+        if path and not path.lower().endswith((".png", ".svg")):
+            print("warning: %s will be written as PNG; only .svg is special"
+                  % path, file=sys.stderr)
     if a.palette_from is not None:
         print("palette: " + ",".join(pal))
     # plain save: no text chunks, no timestamps

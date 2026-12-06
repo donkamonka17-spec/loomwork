@@ -5,7 +5,7 @@ Run: python3 -I tools/palettecheck.py   (exit 0 pass, 1 fail)
 Checks: flat blocks of 2, 3 and 5 colours give exactly those colours, dark to
 light; one colour is refused (exit 2); --palette and --palette-from together
 are refused (exit 2); a cloth made with --palette-from is byte-identical to
-one made with --palette given the printed colours; a missing file exits 2.
+one made with --palette given the printed colours; a missing file exits 2; an image over 50 million pixels exits 2.
 Scratch files: under TMPDIR if set, else the current directory (never the system temp location).
 """
 import os
@@ -62,6 +62,11 @@ with tempfile.TemporaryDirectory(prefix="palettecheck",
     if run("--palette-from", os.path.join(tmp, "missing.png"), "--out",
            os.path.join(tmp, "x.png")).returncode != 2:
         bad.append("missing file not refused with exit 2")
+    big = os.path.join(tmp, "big.png")  # 8000x8000 = 64M px, flat, small file
+    Image.new("L", (8000, 8000), 7).save(big)
+    r = run("--palette-from", big, "--out", os.path.join(tmp, "x.png"))
+    if r.returncode != 2 or "at most" not in r.stderr or r.stdout.strip():
+        bad.append("image over the pixel cap not refused with exit 2 and a message")
     if run("--palette", "moss", "--palette-from", os.path.join(tmp, "src3.png"), "--out",
            os.path.join(tmp, "x.png")).returncode != 2:
         bad.append("both options not refused with exit 2")

@@ -39,10 +39,18 @@ def parse_palette(text):
     return parts
 
 
+PALETTE_PIXELS_MAX = 50_000_000  # refuse a --palette-from image with more pixels than this
+
+
 def palette_from_image(path, n=5):
     """Up to n dominant colours of an image file as #rrggbb, dark to light."""
     try:
         with Image.open(path) as im:
+            if im.width * im.height > PALETTE_PIXELS_MAX:
+                raise ValueError(
+                    "image is %dx%d (%d pixels); --palette-from takes at most %d"
+                    % (im.width, im.height, im.width * im.height,
+                       PALETTE_PIXELS_MAX))
             im = im.convert("RGB")
             im.thumbnail((128, 128), Image.BOX)
             q = im.quantize(colors=n, method=Image.MEDIANCUT)

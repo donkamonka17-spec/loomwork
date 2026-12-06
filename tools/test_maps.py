@@ -187,5 +187,41 @@ class T(unittest.TestCase):
         self.assertIn("'Indigo'", r.stderr); self.assertIn("lowercase", r.stderr)
         self.assertIn("#102030,#a0b0c0", r.stderr)
 
+    def test_orm_channels(self):
+        for extra in ((), ("--periodic",)):
+            self.make("--roughness", self.p("r.png"), "--ao", self.p("a.png"),
+                      "--orm", self.p("o.png"), "--ao-radius", "3",
+                      "--rough-range", "0.2", "0.7", *extra)
+            im = Image.open(self.p("o.png"))
+            self.assertEqual((im.mode, im.size), ("RGB", (64, 64)))
+            r, g, b = im.split()
+            self.assertEqual(r.tobytes(), Image.open(self.p("a.png")).tobytes())
+            self.assertEqual(g.tobytes(), Image.open(self.p("r.png")).tobytes())
+            self.assertEqual(set(b.tobytes()), {0})
+            self.assertGreater(len(set(r.tobytes())), 1)
+
+    def test_orm_alone_and_deterministic(self):
+        self.make("--orm", self.p("o1.png"))
+        self.make("--orm", self.p("o2.png"))
+        a, b = (open(self.p(f), "rb").read() for f in ("o1.png", "o2.png"))
+        self.assertEqual(a, b)
+        r = run("--size", "16", "--out", self.p("c.png"), "--orm", self.p("x.png"), "--ao-radius", "9")
+        self.assertEqual(r.returncode, 2); self.assertIn("--ao-radius", r.stderr)
+
+    def test_orm_refusals_and_warning(self):
+        r = run("--sheet", "2", "--out", self.p("s.png"), "--orm", self.p("o.png"))
+        self.assertEqual(r.returncode, 2); self.assertIn("--orm cannot be used with --sheet", r.stderr)
+        r = run("--out", self.p("c.png"), "--orm", self.p("o.svg"))
+        self.assertEqual(r.returncode, 2); self.assertIn("--orm writes PNG only", r.stderr)
+        r = run("--out", self.p("c.png"), "--orm", "")
+        self.assertEqual(r.returncode, 2); self.assertIn("--orm needs a file name", r.stderr)
+        for other in ("--ao", "--roughness", "--normal", "--height", "--preview"):
+            r = run("--out", self.p("c.png"), "--orm", self.p("o.png"), other, self.p("o.png"))
+            self.assertEqual(r.returncode, 2, other); self.assertIn("must be different files", r.stderr)
+        r = run("--out", self.p("o.png"), "--orm", self.p("o.png"))
+        self.assertEqual(r.returncode, 2)
+        r = run("--size", "16", "--out", self.p("c.png"), "--orm", self.p("o.bmp"))
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("o.bmp will be written as PNG", r.stderr)
+
 if __name__ == "__main__":
     unittest.main()

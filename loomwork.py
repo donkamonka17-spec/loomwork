@@ -249,6 +249,14 @@ def ao_map(height, radius=2):
     return Image.frombytes("L", (n, n), bytes(out))
 
 
+def orm_map(height, radius=2, lo=0.45, hi=0.9):
+    """RGB pack of the existing maps: AO in R, roughness in G, metallic
+    constant 0 in B. A channel layout convention only."""
+    ao = ao_map(height, radius)
+    ro = roughness_map(height, lo, hi)
+    return Image.merge("RGB", (ao, ro, Image.new("L", ao.size, 0)))
+
+
 def is_svg(path):
     return path.lower().endswith(".svg")
 
@@ -366,6 +374,11 @@ def main():
                         "to tile exactly; not with --sheet")
     p.add_argument("--ao-radius", type=int, default=2,
                    help="blur radius in pixels for --ao, 1..16 (default 2)")
+    p.add_argument("--orm", metavar="FILE",
+                   help="also write one RGB PNG packing AO (R), roughness (G) "
+                        "and a constant 0 metallic (B), from the same height "
+                        "model, --ao-radius and --rough-range; not with "
+                        "--sheet")
     p.add_argument("--height", metavar="FILE",
                    help="also write an 8-bit grey height map (PNG) of the "
                         "same height model (0 to 64 scaled to 0..255, not "
@@ -392,11 +405,11 @@ def main():
     lo, hi = a.rough_range
     if not (math.isfinite(lo) and math.isfinite(hi) and 0 <= lo <= hi <= 1):
         p.error("--rough-range needs LO and HI with 0 <= LO <= HI <= 1")
-    if a.ao and (not 1 <= a.ao_radius <= 16 or 2 * a.ao_radius + 1 > a.size):
+    if (a.ao or a.orm) and (not 1 <= a.ao_radius <= 16 or 2 * a.ao_radius + 1 > a.size):
         p.error("--ao-radius must be 1..16 and fit inside the size "
                 "(2*radius+1 <= size)")
     extras = [("--normal", a.normal), ("--roughness", a.roughness),
-              ("--ao", a.ao), ("--height", a.height)]
+              ("--ao", a.ao), ("--orm", a.orm), ("--height", a.height)]
     for flag, path in extras:
         if path is None:
             continue
@@ -422,11 +435,11 @@ def main():
                     os.path.exists(q) and os.path.exists(a.palette_from)
                     and os.path.samefile(q, a.palette_from)):
                 p.error("--palette-from and %s must be different files" % f)
-    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.height):
+    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.orm, a.height):
         d = os.path.dirname(path) if path else ""
         if d and not os.path.isdir(d):
             p.error("folder does not exist: " + d)
-    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.height):
+    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.orm, a.height):
         if path and os.path.isdir(path):
             p.error("is a folder, not a file: " + path)
     if a.preview and os.path.abspath(a.preview) == os.path.abspath(a.out):
@@ -444,7 +457,7 @@ def main():
         if max(gap + cols * (cw + gap), gap + rows * (ch + gap)) > SHEET_SIDE_MAX:
             p.error("sheet would be wider or taller than %d pixels; "
                     "use a smaller --size or --sheet" % SHEET_SIDE_MAX)
-    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.height):
+    for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.orm, a.height):
         if path and not path.lower().endswith((".png", ".svg")):
             print("warning: %s will be written as PNG; only .svg is special"
                   % path, file=sys.stderr)
@@ -458,7 +471,7 @@ def main():
         outs = [(img, a.out)]
         if a.normal:
             outs.append((normal_map(height_field(grid), a.strength), a.normal))
-        if a.roughness or a.ao or a.height:
+        if a.roughness or a.ao or a.orm or a.height:
             hf = height_field(grid)
             if a.height:
                 outs.append((height_map(hf), a.height))
@@ -466,6 +479,8 @@ def main():
                 outs.append((roughness_map(hf, lo, hi), a.roughness))
             if a.ao:
                 outs.append((ao_map(hf, a.ao_radius), a.ao))
+            if a.orm:
+                outs.append((orm_map(hf, a.ao_radius, lo, hi), a.orm))
     if a.preview and a.sheet is None:
         outs.append((preview(img), a.preview))
     # write every file under a temporary name first, then move them into

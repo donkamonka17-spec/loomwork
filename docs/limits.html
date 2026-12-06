@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Known limits of loomwork</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#212529;background:#f8f9fa;line-height:1.55}
+code{background:#e9ecef;padding:0 .2rem}
+pre{background:#e9ecef;padding:.5rem;overflow-x:auto}pre code{padding:0}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ced4da;padding:.4rem;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<h1>Known limits of loomwork</h1>
+<p>What loomwork does not do, or has not been shown to do, each with a command or a measured fact. The commands were run with the loomwork command line in a scratch folder (Python 3.14.4, Pillow 12.1.1, Linux); "Observed" is what was printed. Rows marked "not verified" were not run.</p>
+<table>
+<tr><th>Limit</th><th>Command or measured fact</th></tr>
+<tr><td>Output is PNG or SVG only. Any other file name is still written as PNG.</td><td><code>python3 loomwork.py --seed 1 --size 64 --out a.gif</code><br>Observed: exit 0, warning <code>a.gif will be written as PNG; only .svg is special</code>; <code>file</code> reports PNG image data, 64 x 64.</td></tr>
+<tr><td>The maps (<code>--normal</code>, <code>--orm</code> and the others) are PNG only.</td><td><code>python3 loomwork.py --seed 1 --size 64 --orm o.svg --out a.png</code><br>Observed: exit 2, <code>--orm writes PNG only; use a name not ending in .svg</code>. Same message form for <code>--normal x.svg</code>.</td></tr>
+<tr><td><code>--size</code> must be 8 to 4096.</td><td><code>python3 loomwork.py --seed 1 --size 8192 --out b.png</code><br>Observed: exit 2, <code>size must be 8..4096</code>.</td></tr>
+<tr><td>A contact sheet holds at most 64 cloths.</td><td><code>python3 loomwork.py --seed 1 --size 64 --sheet 65 --out b.png</code><br>Observed: exit 2, <code>sheet must be 1..64</code>.</td></tr>
+<tr><td><code>--sheet</code> cannot be combined with <code>--normal</code>.</td><td><code>python3 loomwork.py --seed 1 --size 64 --sheet 4 --normal n.png --out s.png</code><br>Observed: exit 2, <code>--normal cannot be used with --sheet</code>. The same is documented for the other maps; only <code>--normal</code> was run here.</td></tr>
+<tr><td>Palette names must be lowercase. <code>Moss</code> is refused.</td><td><code>python3 loomwork.py --seed 1 --size 64 --palette Moss --out b.png</code><br>Observed: exit 2, message ends <code>names are lowercase</code>. Upper-case hex digits in a colour list (<code>"#AABBCC,#102030"</code>) were accepted, exit 0.</td></tr>
+<tr><td>A colour list must have 2 to 5 colours; one colour is refused.</td><td><code>python3 loomwork.py --seed 1 --size 64 --palette "#102030" --out b.png</code><br>Observed: exit 2, <code>palette must be one of ember, indigo, madder, moss, slate or 2-5 colours ...</code>.</td></tr>
+<tr><td><code>--palette-from</code> refuses images over 50 million pixels.</td><td>Two solid two-tone RGB PNGs made on the spot. 7071 x 7071 (49,999,041 pixels): exit 0, <code>palette: #000000,#5e5e5e,#ffffff</code>. 7072 x 7072 (50,013,184 pixels): exit 2, <code>--palette-from takes at most 50000000</code>.</td></tr>
+<tr><td>Palettes taken from photographs can differ between Pillow versions (median cut on a thumbnail).</td><td>Documented in the README; not re-run here. Only flat-colour images are checked, by <code>python3 -I tools/palettecheck.py</code> (not run for this page).</td></tr>
+<tr><td>Pillow versions tested in CI: 10.4.0, 11.3.0 and latest, on Python 3.12 only. Other Python versions and operating systems are untested in CI.</td><td>Read from the CI workflow file: <code>matrix: python: ["3.12"]  pillow: ["10.4.0", "11.3.0", "latest"]</code>. The runs above used Python 3.14.4 and Pillow 12.1.1, which is outside that matrix. File bytes can differ between Pillow/zlib versions (README).</td></tr>
+<tr><td>The <code>--orm</code> channel layout (AO in R, roughness in G, constant 0 metallic in B) has not been tested in any engine.</td><td><code>python3 loomwork.py --seed 1 --size 64 --orm o.png --out a.png</code><br>Observed: exit 0, the file was written. The README states the layout follows a convention and has not been tried in an engine. Not verified in any engine here.</td></tr>
+<tr><td>Normal map convention is +Y up (OpenGL). An engine that expects the other convention will light it reversed.</td><td>Stated in <code>python3 loomwork.py --help</code> (<code>+Y up</code>). Engine behaviour not verified.</td></tr>
+<tr><td>The height, roughness, AO and normal maps come from a simple weave model, not measured cloth.</td><td>Stated in the README; nothing to run.</td></tr>
+<tr><td>No browser render has been verified for the SVG output or for these pages.</td><td>Not verified. No browser was used to look at any SVG or page for this note.</td></tr>
+<tr><td>Large sizes are slow (pure Python).</td><td>Stated in the README; not timed here.</td></tr>
+</table>
+<p><a href="index.html">Gallery</a> · <a href="qa-checklist.html">QA checklist</a> · <a href="troubleshooting.html">Troubleshooting</a> · <a href="limits.html">Known limits</a> · <a href="https://github.com/donkamonka17-spec/loomwork">loomwork on GitHub</a></p>
+</body>
+</html>

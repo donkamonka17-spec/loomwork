@@ -65,6 +65,21 @@ def palette_from_image(path, n=5):
                     "image is %dx%d (%d pixels); --palette-from takes at most %d"
                     % (im.width, im.height, im.width * im.height,
                        PALETTE_PIXELS_MAX))
+            if im.mode.startswith("I;16"):
+                # 16-bit grey: convert("RGB") would clip to 255; keep the high byte
+                im = im.point(lambda v: v / 256, "L")
+            elif im.mode in ("I", "F"):
+                # 32-bit int / float grey: convert("RGB") would clip to 0..255;
+                # stretch the image's own min..max to 0..255 instead
+                if im.mode == "F" and not math.isfinite(
+                        sum(array("f", im.tobytes()))):
+                    raise ValueError("float image has values that are not finite")
+                lo, hi = im.getextrema()
+                if hi > lo:
+                    k = 255.0 / (hi - lo)
+                    im = im.point(lambda v: v * k - lo * k).convert("L")
+                else:
+                    im = im.convert("L")
             im = im.convert("RGB")
             im.thumbnail((128, 128), Image.BOX)
             q = im.quantize(colors=n, method=Image.MEDIANCUT)

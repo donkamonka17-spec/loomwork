@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """check_tiling: run loomwork over sizes x palettes x seeds, measure seam
 mismatch when a tile sits next to itself, and check determinism.
-Run from anywhere: python3 -I tools/check_tiling.py [path/to/loomwork.py] [--weave NAME] [--periodic]
+Run from anywhere: python3 -I tools/check_tiling.py [path/to/loomwork.py] [--weave NAME] [--periodic] [--progress]
+--progress prints one line to stderr every 50 combinations (elapsed, estimated total); stdout and the exit code do not change.
 Default generator: ../loomwork.py relative to this file. Exit 0 = pass, 1 = fail.
 Demo of failure: python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py
 Temporary files go in a throwaway directory under TMPDIR if set, else in the current directory (never the system temp location), and are removed.
 """
-import os, subprocess, sys, filecmp, tempfile
+import os, subprocess, sys, filecmp, tempfile, time
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -14,6 +15,9 @@ ARGS = sys.argv[1:]
 PERIODIC = "--periodic" in ARGS  # check loomwork --periodic output instead
 if PERIODIC:
     ARGS.remove("--periodic")
+PROGRESS = "--progress" in ARGS  # progress lines go to stderr only
+if PROGRESS:
+    ARGS.remove("--progress")
 if any(x in ("-h", "--help") for x in ARGS):
     print(__doc__)
     sys.exit(0)
@@ -57,6 +61,17 @@ def main():
 
 
 def run(TMP):
+    total = len(SIZES) * len(PALETTES) * len(SEEDS)
+    done, t0 = 0, time.monotonic()
+
+    def tick():
+        nonlocal done
+        done += 1
+        if PROGRESS and done % 50 == 0:
+            el = time.monotonic() - t0
+            print(f"progress: {done}/{total} combinations, elapsed {el:.0f} s, "
+                  f"estimated total {el * total / done:.0f} s", file=sys.stderr, flush=True)
+
     f1, f2 = os.path.join(TMP, "a.png"), os.path.join(TMP, "b.png")
     print("size palette  runs lr_bad tb_bad lr_max_px tb_max_px nondet  "
           "(bad = runs with any seam px differing; px = differing px per seam)")
@@ -73,6 +88,7 @@ def run(TMP):
                 if not (ok1 and ok2):
                     errs += 1
                     print("  ERROR", size, pal, seed, e1 or e2)
+                    tick()
                     continue
                 if not filecmp.cmp(f1, f2, shallow=False):
                     nd += 1
@@ -80,6 +96,7 @@ def run(TMP):
                 if im.size != (size, size):
                     errs += 1
                     print("  ERROR wrong size", im.size, size, pal, seed)
+                    tick()
                     continue
                 px = im.load()
                 # mirrored tiles: the last line equals the first. Periodic tiles
@@ -111,6 +128,7 @@ def run(TMP):
                 if size > 2:
                     refl_lr += all(px[size - 2, y] == px[1, y] for y in range(size))
                     refl_tb += all(px[x, size - 2] == px[x, 1] for x in range(size))
+                tick()
             n = len(SEEDS)
             fails += lr_bad + tb_bad + nd + errs
             print(f"{size:4d} {pal:7s} {n:5d} {lr_bad:6d} {tb_bad:6d} "

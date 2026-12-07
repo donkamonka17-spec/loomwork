@@ -98,7 +98,7 @@ To check the tiling over 600 size/palette/seed combinations (takes about 2 minut
 
     python3 -I tools/check_tiling.py
 
-It exits 0 on a pass. `tools/fixtures/broken_loomwork.py` is a deliberately broken
+The weave check (`--weave basket`, for example) takes about 100 s; the header and each row of the table print as the run goes, but the rows appear slowly (when stdout is piped Python block-buffers it, so add `-u` to see them as they come); add `--progress` to get one line on stderr every 50 combinations (elapsed time and estimated total). Stdout and the exit code are the same with or without it. It exits 0 on a pass. `tools/fixtures/broken_loomwork.py` is a deliberately broken
 copy that it should fail on (exit 1):
 
     python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py

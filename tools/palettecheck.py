@@ -70,6 +70,17 @@ with tempfile.TemporaryDirectory(prefix="palettecheck",
         bad.append("a run refused for its size still printed a palette line")
     if os.path.exists(os.path.join(tmp, "x.png")):
         bad.append("a refused run left an output file")
+    pic = os.path.join(tmp, "pic.png")
+    link = os.path.join(tmp, "pic_link.png")
+    before = open(os.path.join(tmp, "src3.png"), "rb").read()
+    open(pic, "wb").write(before)
+    os.link(pic, link)
+    for flag, name in (("--out", pic), ("--out", link), ("--preview", pic)):
+        extra = ["--out", os.path.join(tmp, "y.png")] if flag == "--preview" else []
+        if run("--palette-from", pic, flag, name, *extra).returncode != 2:
+            bad.append("--palette-from and %s on the same file not refused with exit 2" % flag)
+    if open(pic, "rb").read() != before:
+        bad.append("--palette-from with the same file as output changed the input")
 
 for b in bad:
     print("FAIL:", b)

@@ -404,6 +404,12 @@ def main():
                 same = os.path.samefile(p1, p2)
             if same:
                 p.error("%s and %s must be different files" % (f1, f2))
+    if a.palette_from is not None:
+        for f, q in named:
+            if os.path.abspath(q) == os.path.abspath(a.palette_from) or (
+                    os.path.exists(q) and os.path.exists(a.palette_from)
+                    and os.path.samefile(q, a.palette_from)):
+                p.error("--palette-from and %s must be different files" % f)
     for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.height):
         d = os.path.dirname(path) if path else ""
         if d and not os.path.isdir(d):

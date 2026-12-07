@@ -82,7 +82,7 @@ between Pillow/zlib versions. What was measured: `tools/selfcheck.sh` passed in 
 on Pillow 10.4.0, 11.3.0 and 13.0.0 (Python 3.12), and locally on Pillow 12.1.1.
 Older versions are untested.
 
-Measured on one machine (Python 3.14, Pillow 12.1.1): `--size 4096` as PNG peaked at about 290 MB and took about 5 seconds. A FIFO given as `--palette-from` waits for data forever (use a regular file). Without Pillow, `loomwork.py` stops with a `ModuleNotFoundError` traceback and exit code 1; only `tools/selfcheck.sh` uses 2 for "cannot run".
+Measured on one machine (Python 3.14, Pillow 12.1.1): `--size 4096` as PNG peaked at about 290 MB and took about 5 seconds. A FIFO, device (such as the null or zero device) or other non-regular file given as `--palette-from` is refused with one line on stderr (`not a regular file (FIFO, device or similar); refused`) and exit 2, and is never opened (measured); a symbolic link to a regular file still works. Without Pillow, `loomwork.py` stops with a `ModuleNotFoundError` traceback and exit code 1; only `tools/selfcheck.sh` uses 2 for "cannot run".
 
 `python3 -W error::DeprecationWarning -I tools/test_normal.py` tests `--normal` (ran OK on Pillow 12.1.1, and in-process on 13.0.0).
 

@@ -9,6 +9,8 @@ import tempfile
 import math
 import os
 import random
+import stat
+import sys
 from PIL import Image, ImageDraw, ImageFont
 
 PALETTES = {
@@ -48,6 +50,14 @@ PALETTE_PIXELS_MAX = 50_000_000  # refuse a --palette-from image with more pixel
 
 def palette_from_image(path, n=5):
     """Up to n dominant colours of an image file as #rrggbb, dark to light."""
+    try:
+        m = os.stat(path).st_mode
+    except (OSError, ValueError):
+        m = stat.S_IFREG
+    if not stat.S_ISREG(m) and not stat.S_ISDIR(m):
+        print("loomwork: %s: error: not a regular file (FIFO, device or "
+              "similar); refused" % path, file=sys.stderr)
+        sys.exit(2)
     try:
         with Image.open(path) as im:
             if im.width * im.height > PALETTE_PIXELS_MAX:

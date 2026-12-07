@@ -87,6 +87,37 @@ with tempfile.TemporaryDirectory(prefix="palettecheck",
     if open(pic, "rb").read() != before:
         bad.append("--palette-from with the same file as output changed the input")
 
+    # non-regular palette sources are refused, not waited on (FIFO, device)
+    for label, src in (("FIFO", os.path.join(tmp, "fifo.png")), ("device", os.devnull)):
+        if label == "FIFO":
+            if not hasattr(os, "mkfifo"):
+                continue
+            os.mkfifo(src)
+        elif not os.path.exists(src):
+            continue
+        try:
+            r = subprocess.run([sys.executable, "-I", GEN, "--palette-from", src,
+                                "--out", os.path.join(tmp, "nr.png")],
+                               capture_output=True, text=True, timeout=10,
+                               stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            bad.append("--palette-from a %s hung" % label)
+            continue
+        if r.returncode != 2 or "not a regular file" not in r.stderr \
+                or len(r.stderr.strip().splitlines()) != 1:
+            bad.append("--palette-from a %s not refused with one line and exit 2: rc %d %r"
+                       % (label, r.returncode, r.stderr))
+    if hasattr(os, "symlink"):
+        lnk = os.path.join(tmp, "src3_link.png")
+        os.symlink(os.path.join(tmp, "src3.png"), lnk)
+        ra = run("--seed", "1", "--size", "32", "--palette-from", lnk,
+                 "--out", os.path.join(tmp, "la.png"))
+        rb = run("--seed", "1", "--size", "32", "--palette-from",
+                 os.path.join(tmp, "src3.png"), "--out", os.path.join(tmp, "lb.png"))
+        if ra.returncode != 0 or open(os.path.join(tmp, "la.png"), "rb").read() != \
+                open(os.path.join(tmp, "lb.png"), "rb").read():
+            bad.append("--palette-from a link to a regular file differs from the file")
+
 for b in bad:
     print("FAIL:", b)
 print("PASS" if not bad else "FAILED: %d problem(s)" % len(bad))

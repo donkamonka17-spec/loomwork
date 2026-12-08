@@ -30,7 +30,7 @@ Run on the cloth above, this writes a 1024 x 1024 PNG.
 
 Patterns: twill, basket weave or a mix (`--weave`). The result is a tileable texture: opposite edges match. With `--periodic` the tile also has no doubled line at the joins. It can also take its colours from a picture: `--palette-from` picks up to 5 dominant colours (median cut).
 
-Determinism: the same seed and options give the same file, byte for byte, on the same Pillow version. CI checks 80 outputs at size 64 on Linux with Python 3.12: pixels match, and the file bytes were also identical, on Pillow 10.4.0, 11.3.0 and latest; other sizes, systems and versions are untested, see `tools/test_hashes.py`. The gallery `cmp` below is a separate hand-run on one Pillow version.
+Determinism: the same seed and options give the same file, byte for byte, on the same Pillow version. CI checks 80 outputs at size 64 on Linux with Python 3.12: the pixels match the pinned hashes on Pillow 10.4.0, 11.3.0 and latest; it prints the file-byte hashes but does not compare them; other sizes, systems and versions are untested, see `tools/test_hashes.py`. The gallery `cmp` below is a separate hand-run on one Pillow version.
 
 - `--seed N`    whole number (default 0); same seed and options give the same file, byte for byte on the same Pillow version; a negative seed is treated as its absolute value (checked only for -5 against 5)
 - `--palette`   indigo (default), madder, moss, ember or slate (lowercase); or your own 2 to 5 colours as `#rrggbb` separated by commas, all different, e.g. `--palette "#102030,#a0b0c0,#ff8800"`; an invalid value is echoed back in the error, and an output or map file whose name does not end in `.png` or `.svg` is still written as PNG, with a one-line warning on stderr

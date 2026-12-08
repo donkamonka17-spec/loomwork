@@ -6,8 +6,8 @@ Run: python3 -I tools/test_palettefrom_stable.py          (exit 0 same, 1 drift)
 Three small fixture images are built from raw bytes with a fixed integer generator
 (no Pillow drawing or resizing is used to make them), saved as PNG, and run through
 loomwork.py --palette-from. The printed "palette:" lines are compared with
-tools/fixtures/palettefrom_pinned.txt. The pin was made on one Pillow version; see
-the README note on --palette-from for which versions were compared.
+tools/fixtures/palettefrom_pinned.txt. The pin was made on one Pillow version; other
+versions may print different colours (see docs/limits.html).
 Scratch files: under TMPDIR if set, else the current directory.
 """
 import os

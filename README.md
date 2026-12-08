@@ -2,17 +2,16 @@
 
 ![six woven cloth tiles, seeds 1 to 6, madder palette](samples/sheet_madder_01-06.png)
 
-Makes small, seamlessly tileable woven-cloth textures (PNG or SVG) from a seed. Same seed and options, same file, byte for byte (see Determinism below). Needs Python 3 and Pillow:
+Makes small, seamlessly tileable woven-cloth textures from a seed. Same seed and options, same file, byte for byte (see Determinism below). Needs Pillow (`python3 -m pip install Pillow`) and Python 3. CI runs Python 3.12 only; the examples below were also run by hand on 3.14.4. Older versions have not been tried and may not work.
 
-    python3 -m pip install Pillow
-
-Why use it: you need a small repeating cloth texture for a background, a game or a 3D scene, and you want to get exactly the same file again from a seed, with no image to download or keep track of. It is a small script, not a general texture editor.
-
-Licence: MIT, see `LICENSE`.
-
-Example:
+Run it (the file name's extension picks the format: `.png` writes PNG, `.svg` writes SVG):
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png
+    python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.svg
+
+Why use it: you need a small repeating cloth texture for a background, a game or a 3D scene, and you want the same texture again from a seed, with no image to download or keep track of. It is a small script, not a general texture editor.
+
+Licence: MIT, see `LICENSE`.
 
 Tip: to look at a cloth repeated 4x4, tile it with Pillow (only a 2x2 `--preview` exists; there is no 4x4 flag):
 

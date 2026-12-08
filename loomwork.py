@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""loomwork: tileable, mirror-symmetric woven/quilt-style PNGs."""
+"""loomwork: tileable, mirror-symmetric woven/quilt-style PNGs (or SVG)."""
 import argparse
 from array import array
 from itertools import accumulate, repeat

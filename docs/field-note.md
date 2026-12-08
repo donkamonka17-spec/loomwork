@@ -47,7 +47,7 @@ seeds: not checked.
 `diff` exits 1 (the files differ). The fixture is a frozen copy of an older
 version of the generator, so the whole diff against today's `loomwork.py` is
 long. The line that breaks it is `qx = x if x < half else size - 1 - x` in the
-generator, which is `qx = x % half` in the fixture (measured with `grep -n "qx = "`
+generator (the default branch; the `--periodic` branch uses `size - x`), which is `qx = x % half` in the fixture (measured with `grep -n "qx = "`
 on both files). The checker exits 1 on the broken copy, ending
 `combinations: 600  failure count: 600` and `RESULT: FAIL` (measured). Other
 kinds of breakage, such as a palette change that keeps the seams intact: not

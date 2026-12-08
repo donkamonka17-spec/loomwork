@@ -6,6 +6,10 @@ Makes small, seamlessly tileable woven-cloth textures (PNG or SVG) from a seed. 
 
     python3 -m pip install Pillow
 
+Why use it: you need a small repeating cloth texture for a background, a game or a 3D scene, and you want to get exactly the same file again from a seed, with no image to download or keep track of. It is a small script, not a general texture editor.
+
+Licence: MIT, see `LICENSE`.
+
 Example:
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png

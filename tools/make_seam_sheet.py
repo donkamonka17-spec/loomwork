@@ -83,11 +83,31 @@ def build(tmp):
     return sheet
 
 
+def fail(msg):
+    print("make_seam_sheet: error: %s" % msg, file=sys.stderr)
+    sys.exit(2)
+
+
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "seams.png")
-    with tempfile.TemporaryDirectory(prefix="seam_tmp", dir=os.environ.get("TMPDIR") or os.getcwd()) as tmp:
-        build(tmp).save(out)
+    args = sys.argv[1:]
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__.split("Caption numbers")[0].rstrip())
+        return 0
+    if len(args) > 1:
+        fail("too many arguments (usage: make_seam_sheet.py [OUT.png])")
+    out = args[0] if args else os.path.join(ROOT, "docs", "seams.png")
+    ext = os.path.splitext(out)[1].lower()
+    if ext not in Image.registered_extensions():
+        fail("%s: unknown image extension %r" % (out, ext))
+    try:
+        with tempfile.TemporaryDirectory(prefix="seam_tmp", dir=os.environ.get("TMPDIR") or os.getcwd()) as tmp:
+            sheet = build(tmp)
+            sheet.save(out)
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        fail("%s: cannot write: %s" % (out, getattr(e, "strerror", None) or e))
     print("wrote", out)
+    return 0
 
 
-main()
+if __name__ == "__main__":
+    sys.exit(main())

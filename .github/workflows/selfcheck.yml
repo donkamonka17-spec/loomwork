@@ -55,6 +55,12 @@ jobs:
         run: python3 -I -W error::DeprecationWarning tools/test_hashes.py
       - name: Run the periodic tests
         run: python3 -I -W error::DeprecationWarning tools/test_periodic.py
+      - name: Run the edge-tool input tests
+        run: python3 -I -W error::DeprecationWarning tools/test_edge_inputs.py
+      - name: Run the generator-name test
+        run: python3 -I -W error::DeprecationWarning tools/test_genpath.py
+      - name: Run the seam-sheet tool tests
+        run: python3 -I -W error::DeprecationWarning tools/test_make_seam_sheet.py
       - name: Run the periodic tiling check
         run: python3 -I tools/check_tiling.py --periodic
 

@@ -4,6 +4,8 @@
 
 Makes small, seamlessly tileable woven-cloth textures from a seed. Same seed and options, same file, byte for byte (see Determinism below). Needs Pillow (`python3 -m pip install Pillow`) and Python 3. CI runs Python 3.12 only; the examples below were also run by hand on 3.14.4. Older versions have not been tried and may not work.
 
+Get the files: `git clone https://github.com/donkamonka17-spec/loomwork.git`, or download the repository as a zip from GitHub.
+
 Run it (the file name's extension picks the format: `.png` writes PNG, `.svg` writes SVG):
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png

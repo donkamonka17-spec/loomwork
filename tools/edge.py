@@ -4,6 +4,7 @@ Usage: python3 -I tools/edge.py TILE.png REPEAT3X3.png
 Prints the size (and whether both sides are powers of two), the mean absolute
 difference (0 to 255) of first vs last column, first vs last row, and last vs
 second column and row, then writes the 3x3 repeat and counts distinct colours.
+An unreadable input gives a one-line message and exit 2.
 Mirrored tiles (the default) should show 0.0 for first vs last; --periodic tiles
 should show 0.0 for last vs second. Needs Pillow."""
 import sys
@@ -11,7 +12,11 @@ from PIL import Image, ImageChops, ImageStat
 
 if len(sys.argv) != 3:
     sys.exit("usage: python3 -I tools/edge.py TILE.png REPEAT3X3.png")
-im = Image.open(sys.argv[1]).convert("RGB")
+try:
+    im = Image.open(sys.argv[1]).convert("RGB")
+except (OSError, ValueError) as e:  # UnidentifiedImageError is an OSError
+    sys.stderr.write("edge: cannot read %s: %s\n" % (sys.argv[1], e))
+    sys.exit(2)
 w, h = im.size
 if w < 2 or h < 2:
     sys.exit("tile must be at least 2 pixels on each side")

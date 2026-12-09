@@ -34,7 +34,7 @@ if ARGS and ARGS[0].startswith("-"):
     sys.exit("unknown option: %s (see --help)" % ARGS[0])
 GEN = os.path.abspath(ARGS[0]) if ARGS else os.path.join(ROOT, "loomwork.py")
 if not os.path.isfile(GEN):
-    sys.exit("generator not found: " + GEN)
+    sys.exit("generator not found: " + (ARGS[0] if ARGS else "loomwork.py"))  # name as given, never an absolute path
 SIZES = [8, 16, 63, 64, 257, 512]
 PALETTES = ["indigo", "madder", "moss", "ember", "slate"]
 SEEDS = range(1, 21)

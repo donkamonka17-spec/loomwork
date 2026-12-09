@@ -80,8 +80,10 @@ To check one:
     cmp t.png samples/sample_01.png
 
 Needs python3 and Pillow (`python3 -m pip install Pillow`). Output bytes can differ
-between Pillow/zlib versions. What was measured: `tools/selfcheck.sh` passed in CI
-on Pillow 10.4.0, 11.3.0 and 13.0.0 (Python 3.12), and locally on Pillow 12.1.1.
+between Pillow/zlib versions. The CI workflow runs `tools/selfcheck.sh` with Python 3.12
+and Pillow 10.4.0, 11.3.0 and latest. In a private run on 2026-12-09, latest resolved
+to Pillow 13.0.0; it will change as new Pillow versions come out. It also passed locally
+on Pillow 12.1.1.
 Older versions are untested.
 
 Measured on one machine (Python 3.14, Pillow 12.1.1): `--size 4096` as PNG peaked at about 290 MB and took about 5 seconds. A FIFO, device (such as the null or zero device) or other non-regular file given as `--palette-from` is refused with one line on stderr (`not a regular file (FIFO, device or similar); refused`) and exit 2, and is never opened (measured); a symbolic link to a regular file still works. A pipe or process substitution is refused the same way; an earlier version read it. Without Pillow, `loomwork.py` stops with a `ModuleNotFoundError` traceback and exit code 1 (loomwork's own refusals, such as bad options, exit 2; `tools/selfcheck.sh` uses 2 for "cannot run").

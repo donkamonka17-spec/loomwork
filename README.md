@@ -81,8 +81,8 @@ To check one:
 
 Needs python3 and Pillow (`python3 -m pip install Pillow`). Output bytes can differ
 between Pillow/zlib versions. The CI workflow runs `tools/selfcheck.sh` with Python 3.12
-and Pillow 10.4.0, 11.3.0 and latest. In a private run on 2026-12-09, latest resolved
-to Pillow 13.0.0; it will change as new Pillow versions come out. It also passed locally
+and Pillow 10.4.0, 11.3.0 and latest. On 2026-12-09, latest was
+Pillow 13.0.0; it will change as new versions come out. selfcheck.sh also passed locally
 on Pillow 12.1.1.
 Older versions are untested.
 

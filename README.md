@@ -4,12 +4,14 @@
 
 Makes small, seamlessly tileable woven-cloth textures from a seed. Same seed and options, same file, byte for byte (see Determinism below). Needs Pillow (`python3 -m pip install Pillow`) and Python 3. CI runs Python 3.12 only; the examples below were also run by hand on 3.14.4. Older versions have not been tried and may not work.
 
-Get the files: `git clone https://github.com/donkamonka17-spec/loomwork.git`, or download the repository as a zip from GitHub.
+Get the files: `git clone https://github.com/donkamonka17-spec/loomwork.git`, or download the repository as a zip from GitHub. Run the commands below from inside that folder.
 
-Run it (the file name's extension picks the format: `.png` writes PNG, `.svg` writes SVG):
+Run it (the file name's extension picks the format: `.png` writes PNG, `.svg` writes SVG; any other name writes PNG, with a one-line warning):
 
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png
     python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.svg
+
+The first command writes a 256 x 256 PNG (15213 bytes, measured on Pillow 12.1.1).
 
 Why use it: you need a small repeating cloth texture for a background, a game or a 3D scene, and you want the same texture again from a seed, with no image to download or keep track of. It is a small script, not a general texture editor.
 
@@ -86,7 +88,7 @@ Pillow 13.0.0; it will change as new versions come out. selfcheck.sh also passed
 on Pillow 12.1.1.
 Older versions are untested.
 
-Measured on one machine (Python 3.14, Pillow 12.1.1): `--size 4096` as PNG peaked at about 290 MB and took about 5 seconds. A FIFO, device (such as the null or zero device) or other non-regular file given as `--palette-from` is refused with one line on stderr (`not a regular file (FIFO, device or similar); refused`) and exit 2, and is never opened (measured); a symbolic link to a regular file still works. A pipe or process substitution is refused the same way; an earlier version read it. Without Pillow, `loomwork.py` stops with a `ModuleNotFoundError` traceback and exit code 1 (loomwork's own refusals, such as bad options, exit 2; `tools/selfcheck.sh` uses 2 for "cannot run").
+Measured on one machine (Python 3.14, Pillow 12.1.1): `--size 4096` as PNG peaked at about 290 MB and took about 5 seconds. A FIFO, device (such as the null or zero device) or other non-regular file given as `--palette-from` is refused with one line on stderr (`not a regular file (FIFO, device or similar); refused`) and exit 2, and is never opened (measured); a symbolic link to a regular file still works. A pipe or process substitution is refused the same way; an earlier version read it. Without Pillow, `loomwork.py` stops with a `ModuleNotFoundError` traceback and exit code 1; if you see it, run `python3 -m pip install Pillow` (loomwork's own refusals, such as bad options, exit 2; `tools/selfcheck.sh` uses 2 for "cannot run").
 
 `python3 -W error::DeprecationWarning -I tools/test_normal.py` tests `--normal` (ran OK on Pillow 12.1.1, and in-process on 13.0.0).
 

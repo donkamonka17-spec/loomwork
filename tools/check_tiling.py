@@ -10,6 +10,31 @@ Temporary files go in a throwaway directory under TMPDIR if set, else in the cur
 import os, subprocess, sys, filecmp, tempfile, time
 from PIL import Image
 
+
+def esc(s):
+    """Make text taken from a file name or file content safe to print on one line.
+
+    Printable ASCII (space to tilde, backslash included) is kept as is. Every other
+    character becomes a backslash escape: \\xNN for code points below 256 (and for the
+    bytes Python smuggles into a name as lone surrogates), \\uNNNN above that, \\UNNNNNNNN
+    beyond the BMP. Newline, CR, ESC and BEL can no longer start a fake output line or
+    drive a terminal. A literal backslash is not doubled, so the mapping is not reversible."""
+    out = []
+    for ch in str(s):
+        o = ord(ch)
+        if 0x20 <= o <= 0x7E:
+            out.append(ch)
+        elif o < 0x100:
+            out.append("\\x%02x" % o)
+        elif 0xDC80 <= o <= 0xDCFF:
+            out.append("\\x%02x" % (o - 0xDC00))
+        elif o < 0x10000:
+            out.append("\\u%04x" % o)
+        else:
+            out.append("\\U%08x" % o)
+    return "".join(out)
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARGS = sys.argv[1:]
 PERIODIC = "--periodic" in ARGS  # check loomwork --periodic output instead
@@ -29,12 +54,12 @@ if "--weave" in ARGS:  # optional: python3 -I tools/check_tiling.py [GEN] --weav
     WEAVE = ARGS[k + 1]
     del ARGS[k:k + 2]
     if WEAVE not in ("auto", "twill", "basket", "mixed"):
-        sys.exit("unknown weave: %r (auto, twill, basket or mixed)" % WEAVE)
+        sys.exit("unknown weave: %s (auto, twill, basket or mixed)" % esc(repr(WEAVE)))
 if ARGS and ARGS[0].startswith("-"):
-    sys.exit("unknown option: %s (see --help)" % ARGS[0])
+    sys.exit("unknown option: %s (see --help)" % esc(ARGS[0]))
 GEN = os.path.abspath(ARGS[0]) if ARGS else os.path.join(ROOT, "loomwork.py")
 if not os.path.isfile(GEN):
-    sys.exit("generator not found: " + (ARGS[0] if ARGS else "loomwork.py"))  # name as given, never an absolute path
+    sys.exit("generator not found: " + esc(ARGS[0] if ARGS else "loomwork.py"))  # name as given, never an absolute path
 SIZES = [8, 16, 63, 64, 257, 512]
 PALETTES = ["indigo", "madder", "moss", "ember", "slate"]
 SEEDS = range(1, 21)
@@ -87,7 +112,7 @@ def run(TMP):
                 ok2, e2 = gen(seed, pal, size, f2)
                 if not (ok1 and ok2):
                     errs += 1
-                    print("  ERROR", size, pal, seed, e1 or e2)
+                    print("  ERROR", size, pal, seed, esc(e1 or e2))
                     tick()
                     continue
                 if not filecmp.cmp(f1, f2, shallow=False):

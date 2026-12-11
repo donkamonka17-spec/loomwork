@@ -94,6 +94,8 @@ Measured on one machine (Python 3.14, Pillow 12.1.1): `--size 4096` as PNG peake
 
 `python3 -W error::DeprecationWarning -I tools/test_maps.py` tests `--roughness`, `--ao`, `--orm` and `--height`.
 
+File names and other text taken from files that `loomwork.py` and `tools/edge.py`, `tools/make_seam_sheet.py` and `tools/check_tiling.py` print in messages (including argument errors that quote an argument) are escaped: control characters and non-ASCII show as `\xNN`, `\uNNNN` or `\UNNNNNNNN`, so a crafted name cannot fake an output line or drive a terminal; printable ASCII, including the backslash, is unchanged. `python3 -I tools/test_escape.py` tests this.
+
 For a quick check (about 7 seconds on the machine used for the test), run `tools/selfcheck.sh`. It regenerates
 the gallery, compares the pixels, and runs a reduced tiling check. It prints
 PASS or FAIL and exits 0 (pass), 1 (check failed) or 2 (cannot run, e.g. no

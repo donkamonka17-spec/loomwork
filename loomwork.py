@@ -22,6 +22,37 @@ PALETTES = {
 }
 
 
+def esc(s):
+    """Make text taken from a file name or file content safe to print on one line.
+
+    Printable ASCII (space to tilde, backslash included) is kept as is. Every other
+    character becomes a backslash escape: \\xNN for code points below 256 (and for the
+    bytes Python smuggles into a name as lone surrogates), \\uNNNN above that, \\UNNNNNNNN
+    beyond the BMP. Newline, CR, ESC and BEL can no longer start a fake output line or
+    drive a terminal. A literal backslash is not doubled, so the mapping is not reversible."""
+    out = []
+    for ch in str(s):
+        o = ord(ch)
+        if 0x20 <= o <= 0x7E:
+            out.append(ch)
+        elif o < 0x100:
+            out.append("\\x%02x" % o)
+        elif 0xDC80 <= o <= 0xDCFF:
+            out.append("\\x%02x" % (o - 0xDC00))
+        elif o < 0x10000:
+            out.append("\\u%04x" % o)
+        else:
+            out.append("\\U%08x" % o)
+    return "".join(out)
+class _Parser(argparse.ArgumentParser):
+    """ArgumentParser whose usage errors print the message through esc(), so an odd
+    command-line argument cannot put raw control characters on stderr."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(2, "%s: error: %s\n" % (self.prog, esc(message)))
+
+
 def hexrgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
@@ -56,7 +87,7 @@ def palette_from_image(path, n=5):
         m = stat.S_IFREG
     if not stat.S_ISREG(m) and not stat.S_ISDIR(m):
         print("loomwork: %s: error: not a regular file (FIFO, device or "
-              "similar); refused" % path, file=sys.stderr)
+              "similar); refused" % esc(path), file=sys.stderr)
         sys.exit(2)
     try:
         with Image.open(path) as im:
@@ -359,7 +390,7 @@ def sheet(seed, palette, size, n, weave="auto", periodic=False):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = _Parser(description=__doc__)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--palette", default=None,
                    help="name or 2-5 comma-separated #rrggbb colours "
@@ -485,7 +516,7 @@ def main():
     for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.orm, a.height):
         if path and not path.lower().endswith((".png", ".svg")):
             print("warning: %s will be written as PNG; only .svg is special"
-                  % path, file=sys.stderr)
+                  % esc(path), file=sys.stderr)
     if a.palette_from is not None:
         print("palette: " + ",".join(pal))
     # plain save: no text chunks, no timestamps

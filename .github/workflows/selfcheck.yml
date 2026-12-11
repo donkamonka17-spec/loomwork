@@ -61,6 +61,8 @@ jobs:
         run: python3 -I -W error::DeprecationWarning tools/test_genpath.py
       - name: Run the seam-sheet tool tests
         run: python3 -I -W error::DeprecationWarning tools/test_make_seam_sheet.py
+      - name: Run the output-escape tests
+        run: python3 -I -W error::DeprecationWarning tools/test_escape.py
       - name: Run the periodic tiling check
         run: python3 -I tools/check_tiling.py --periodic
 

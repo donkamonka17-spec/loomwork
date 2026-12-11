@@ -83,8 +83,32 @@ def build(tmp):
     return sheet
 
 
+def esc(s):
+    """Make text taken from a file name or file content safe to print on one line.
+
+    Printable ASCII (space to tilde, backslash included) is kept as is. Every other
+    character becomes a backslash escape: \\xNN for code points below 256 (and for the
+    bytes Python smuggles into a name as lone surrogates), \\uNNNN above that, \\UNNNNNNNN
+    beyond the BMP. Newline, CR, ESC and BEL can no longer start a fake output line or
+    drive a terminal. A literal backslash is not doubled, so the mapping is not reversible."""
+    out = []
+    for ch in str(s):
+        o = ord(ch)
+        if 0x20 <= o <= 0x7E:
+            out.append(ch)
+        elif o < 0x100:
+            out.append("\\x%02x" % o)
+        elif 0xDC80 <= o <= 0xDCFF:
+            out.append("\\x%02x" % (o - 0xDC00))
+        elif o < 0x10000:
+            out.append("\\u%04x" % o)
+        else:
+            out.append("\\U%08x" % o)
+    return "".join(out)
+
+
 def fail(msg):
-    print("make_seam_sheet: error: %s" % msg, file=sys.stderr)
+    print("make_seam_sheet: error: %s" % esc(msg), file=sys.stderr)
     sys.exit(2)
 
 
@@ -105,7 +129,7 @@ def main():
             sheet.save(out)
     except (OSError, ValueError, subprocess.CalledProcessError) as e:
         fail("%s: cannot write: %s" % (out, getattr(e, "strerror", None) or e))
-    print("wrote", out)
+    print("wrote", esc(out))
     return 0
 
 

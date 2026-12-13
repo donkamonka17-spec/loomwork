@@ -115,6 +115,29 @@ class T(unittest.TestCase):
         self.assertNotEqual(good, mutated)
         self.assertEqual(mutated, relight.relight(n, angle=225).tobytes())
 
+    def test_tilted_normal_brightest_angle(self):
+        """A hand-made normal tilted toward a side is brightest when the light comes from that side."""
+        # x/y of 0.6 (byte 204 high, 51 low), z 0.8 (byte 230); flat-ish y or x is 128 (about 0)
+        tilts = {0: (204, 128, 230), 90: (128, 204, 230), 180: (51, 128, 230), 270: (128, 51, 230)}
+        for want, rgb in tilts.items():
+            im = Image.new("RGB", (4, 4), rgb)
+            vals = {a: relight.relight(im, None, None, a, 30).getpixel((0, 0))[0]
+                    for a in (0, 90, 180, 270)}
+            best = max(vals, key=vals.get)
+            self.assertEqual(best, want, (want, vals))
+            self.assertEqual(sorted(vals.values())[-1] > sorted(vals.values())[-2], True, vals)
+
+    def test_flat_brightness_follows_elevation(self):
+        """Flat map, grey 200 base: value is 200 * (ambient + 0.8 * sin(elevation)), 8-bit tolerance."""
+        import math
+        flat = Image.new("RGB", (4, 4), (128, 128, 255))
+        for ele in (10, 30, 60, 90):
+            for ang in (0, 123):
+                got = relight.relight(flat, None, None, ang, ele).getpixel((1, 1))
+                want = 200 * (relight.AMBIENT + 0.8 * math.sin(math.radians(ele)))
+                for c in got:
+                    self.assertLessEqual(abs(c - want), 2, (ele, ang, got, want))
+
 
 if __name__ == "__main__":
     unittest.main()

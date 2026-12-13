@@ -77,7 +77,8 @@ class T(unittest.TestCase):
         self.assertEqual(im.crop((0, 0, 32, 32)).tobytes(), im.crop((32, 32, 64, 64)).tobytes())
 
     def test_bad_inputs(self):
-        open(self.p("bad.png"), "wb").write(b"not a png")
+        with open(self.p("bad.png"), "wb") as fh:
+            fh.write(b"not a png")
         Image.new("L", (32, 32)).save(self.p("gray.png"))
         Image.new("L", (8, 8)).save(self.p("small.png"))
         cases = [

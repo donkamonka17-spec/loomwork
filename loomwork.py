@@ -4,7 +4,6 @@ import argparse
 from array import array
 from itertools import accumulate, repeat
 from operator import add, mul, sub
-import sys
 import tempfile
 import math
 import os
@@ -389,6 +388,13 @@ def sheet(seed, palette, size, n, weave="auto", periodic=False):
     return img
 
 
+def place_key(path):
+    """Where a name really lands: real folder plus file name (a symlinked
+    folder and its target give the same key; the file itself is not followed)."""
+    return os.path.join(os.path.realpath(os.path.dirname(path) or "."),
+                        os.path.basename(path))
+
+
 def main():
     p = _Parser(description=__doc__)
     p.add_argument("--seed", type=int, default=0)
@@ -464,6 +470,10 @@ def main():
     if (a.ao or a.orm) and (not 1 <= a.ao_radius <= 16 or 2 * a.ao_radius + 1 > a.size):
         p.error("--ao-radius must be 1..16 and fit inside the size "
                 "(2*radius+1 <= size)")
+    if not a.out:
+        p.error("--out needs a file name")
+    if a.preview is not None and not a.preview:
+        p.error("--preview needs a file name")
     extras = [("--normal", a.normal), ("--roughness", a.roughness),
               ("--ao", a.ao), ("--orm", a.orm), ("--height", a.height)]
     for flag, path in extras:
@@ -480,14 +490,14 @@ def main():
     named = [(f, q) for f, q in named if q]
     for i, (f1, p1) in enumerate(named):
         for f2, p2 in named[i + 1:]:
-            same = os.path.abspath(p1) == os.path.abspath(p2)
+            same = place_key(p1) == place_key(p2)
             if not same and os.path.exists(p1) and os.path.exists(p2):
                 same = os.path.samefile(p1, p2)
             if same:
                 p.error("%s and %s must be different files" % (f1, f2))
     if a.palette_from is not None:
         for f, q in named:
-            if os.path.abspath(q) == os.path.abspath(a.palette_from) or (
+            if place_key(q) == place_key(a.palette_from) or (
                     os.path.exists(q) and os.path.exists(a.palette_from)
                     and os.path.samefile(q, a.palette_from)):
                 p.error("--palette-from and %s must be different files" % f)
@@ -498,7 +508,7 @@ def main():
     for path in (a.out, a.preview, a.normal, a.roughness, a.ao, a.orm, a.height):
         if path and os.path.isdir(path):
             p.error("is a folder, not a file: " + path)
-    if a.preview and os.path.abspath(a.preview) == os.path.abspath(a.out):
+    if a.preview and place_key(a.preview) == place_key(a.out):
         p.error("--out and --preview must be different files")
     if a.sheet is not None:
         if not 1 <= a.sheet <= SHEET_MAX:

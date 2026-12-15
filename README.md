@@ -111,6 +111,25 @@ copy that it should fail on (exit 1):
 
     python3 -I tools/check_tiling.py tools/fixtures/broken_loomwork.py
 
+## PBR recipe
+
+One command writes the cloth and all five maps from the same height model, 256 x 256:
+
+    python3 loomwork.py --seed 7 --palette indigo --size 256 --out cloth.png \
+      --normal normal.png --ao ao.png --roughness roughness.png \
+      --orm orm.png --height height.png
+
+Which file is for what:
+
+- `cloth.png`: base colour / albedo.
+- `normal.png`: normal map, +Y up (OpenGL convention); flip green if your engine expects the other.
+- `orm.png`: AO in R, roughness in G, metallic (constant 0) in B. Use it as one packed texture, or use `ao.png` and `roughness.png` separately; the channels are the same bytes.
+- `height.png`: height or displacement, fixed scale 0 to 64 mapped to 0 to 255.
+
+How each engine labels these slots and channels: check your engine's documentation. Set normal, ORM and height maps to non-colour (linear) data if your tool asks; only the cloth is colour.
+
+Measured on Pillow 12.1.1, a fresh clone, run twice with identical bytes: cloth 15213, normal 5251, ao 2485, roughness 1127, orm 5617, height 1149 bytes. Sizes can differ on other Pillow versions.
+
 ## Checking another generator
 
 The checker's first argument can be any script that accepts

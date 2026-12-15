@@ -3,6 +3,7 @@
 Without TMPDIR its scratch dir goes in the current directory; with TMPDIR set, under TMPDIR.
 tempfile.gettempdir is replaced by a tripwire, so any fall-back to the system temp location fails."""
 import os, runpy, sys, tempfile, unittest
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -56,7 +57,7 @@ class T(unittest.TestCase):
         argv = sys.argv
         try:
             if name.endswith(".sh"):  # the python heredoc inside the shell script
-                src = open(path).read().split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+                src = Path(path).read_text().split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
                 sys.argv = ["-", os.path.join(ROOT, "loomwork.py")]
                 exec(compile(src, name, "exec"), {"__name__": "__main__"})
             else:

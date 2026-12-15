@@ -2,12 +2,20 @@
 """Tests for --normal / --strength. Run: python3 -W error::DeprecationWarning -I tools/test_normal.py
 Temporary files go under TMPDIR (or the system temp location) and are removed."""
 import math, os, subprocess, sys, tempfile, unittest
+from pathlib import Path
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, "loomwork.py")
 sys.path.insert(0, ROOT)
 import loomwork  # noqa: E402
+
+
+def _open(path):
+    """Open an image, read it fully and close the file."""
+    with Image.open(path) as im:
+        im.load()
+        return im
 
 
 def pixels(im):
@@ -32,7 +40,7 @@ class T(unittest.TestCase):
         r = run("--seed", str(seed), "--size", str(size), "--out", self.p("c.png"),
                 "--normal", self.p(name), *extra)
         self.assertEqual(r.returncode, 0, r.stderr)
-        return Image.open(self.p(name))
+        return _open(self.p(name))
 
     def test_unit_length_and_z_up(self):
         for extra in ([], ["--periodic"], ["--weave", "basket", "--strength", "30"]):
@@ -66,12 +74,12 @@ class T(unittest.TestCase):
 
     def test_determinism_and_default_unchanged(self):
         a = self.make().tobytes()
-        first = open(self.p("n.png"), "rb").read()
+        first = Path(self.p("n.png")).read_bytes()
         self.assertEqual(a, self.make().tobytes())
-        self.assertEqual(first, open(self.p("n.png"), "rb").read())
+        self.assertEqual(first, Path(self.p("n.png")).read_bytes())
         r = run("--seed", "3", "--size", "64", "--out", self.p("plain.png"))
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(open(self.p("plain.png"), "rb").read(), open(self.p("c.png"), "rb").read())
+        self.assertEqual(Path(self.p("plain.png")).read_bytes(), Path(self.p("c.png")).read_bytes())
 
     def test_strength(self):
         weak = self.make("--strength", "0.5").tobytes()
@@ -99,7 +107,7 @@ class T(unittest.TestCase):
     def test_svg_out_and_preview_with_normal(self):
         r = run("--out", self.p("c.svg"), "--size", "16", "--preview", self.p("pv.png"), "--normal", self.p("n.png"))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(Image.open(self.p("n.png")).size, (16, 16))
+        self.assertEqual(_open(self.p("n.png")).size, (16, 16))
 
     def test_weave_and_periodic_change_map(self):
         maps = {w: self.make("--weave", w).tobytes() for w in ("twill", "basket", "mixed")}

@@ -11,6 +11,7 @@ versions may print different colours (see docs/limits.html).
 Scratch files: under TMPDIR if set, else the current directory.
 """
 import os
+from pathlib import Path
 import subprocess
 import sys
 import tempfile
@@ -72,7 +73,7 @@ with tempfile.TemporaryDirectory(prefix="pfstable",
 if "--print" in sys.argv:
     print("\n".join(lines))
     sys.exit(0)
-pinned = open(PIN).read().split("\n")
+pinned = Path(PIN).read_text().split("\n")
 pinned = [l for l in pinned if l]
 bad = 0
 for a, b in zip(lines, pinned):

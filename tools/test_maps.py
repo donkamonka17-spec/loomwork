@@ -2,12 +2,20 @@
 """Tests for --roughness / --ao / --height. Run: python3 -I -W error::DeprecationWarning tools/test_maps.py
 Temporary files go under TMPDIR (or the system temp location) and are removed."""
 import os, subprocess, sys, tempfile, unittest
+from pathlib import Path
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, "loomwork.py")
 sys.path.insert(0, ROOT)
 import loomwork  # noqa: E402
+
+
+def _open(path):
+    """Open an image, read it fully and close the file."""
+    with Image.open(path) as im:
+        im.load()
+        return im
 
 
 def run(*args):
@@ -47,10 +55,10 @@ class T(unittest.TestCase):
     def test_grayscale_and_size(self):
         self.make("--roughness", self.p("r.png"), "--ao", self.p("a.png"))
         for f in ("r.png", "a.png"):
-            im = Image.open(self.p(f))
+            im = _open(self.p(f))
             self.assertEqual((im.mode, im.size), ("L", (64, 64)))
-        self.assertGreater(len(set(Image.open(self.p("r.png")).tobytes())), 1)
-        self.assertGreater(len(set(Image.open(self.p("a.png")).tobytes())), 1)
+        self.assertGreater(len(set(_open(self.p("r.png")).tobytes())), 1)
+        self.assertGreater(len(set(_open(self.p("a.png")).tobytes())), 1)
 
     def test_exact_wrap_3x3(self):
         for per in (False, True):
@@ -84,7 +92,7 @@ class T(unittest.TestCase):
     def test_height_map(self):
         self.make("--height", self.p("h.png"), "--roughness", self.p("r.png"),
                   "--ao", self.p("a.png"), "--normal", self.p("n.png"))
-        im = Image.open(self.p("h.png"))
+        im = _open(self.p("h.png"))
         self.assertEqual((im.mode, im.size), ("L", (64, 64)))
         h = height(3, 64, False)
         want = bytes((v * 255 + 32) // 64 for r in h for v in r)
@@ -92,16 +100,16 @@ class T(unittest.TestCase):
         self.assertGreater(len(set(want)), 1)
         self.assertEqual(set(loomwork.height_map([[0] * 9] * 9).tobytes()), {0})
         self.assertEqual(set(loomwork.height_map([[64] * 9] * 9).tobytes()), {255})
-        a = open(self.p("h.png"), "rb").read()
+        a = Path(self.p("h.png")).read_bytes()
         self.make("--height", self.p("h.png"))
-        self.assertEqual(a, open(self.p("h.png"), "rb").read())
+        self.assertEqual(a, Path(self.p("h.png")).read_bytes())
 
     def test_range(self):
         self.make("--roughness", self.p("r.png"), "--rough-range", "0.2", "0.6")
-        vals = set(Image.open(self.p("r.png")).tobytes())
+        vals = set(_open(self.p("r.png")).tobytes())
         self.assertGreaterEqual(min(vals), 51); self.assertLessEqual(max(vals), 153)
         self.make("--roughness", self.p("r2.png"), "--rough-range", "0.5", "0.5")
-        self.assertEqual(set(Image.open(self.p("r2.png")).tobytes()), {128})
+        self.assertEqual(set(_open(self.p("r2.png")).tobytes()), {128})
         for bad in (("0.6", "0.2"), ("-0.1", "0.5"), ("0", "1.5"), ("nan", "1"), ("a", "b")):
             r = run("--out", self.p("x.png"), "--roughness", self.p("y.png"), "--rough-range", *bad)
             self.assertEqual(r.returncode, 2, bad)
@@ -110,7 +118,7 @@ class T(unittest.TestCase):
     def test_ao_radius(self):
         self.make("--ao", self.p("a2.png"), "--ao-radius", "2")
         self.make("--ao", self.p("a6.png"), "--ao-radius", "6")
-        self.assertNotEqual(open(self.p("a2.png"), "rb").read(), open(self.p("a6.png"), "rb").read())
+        self.assertNotEqual(Path(self.p("a2.png")).read_bytes(), Path(self.p("a6.png")).read_bytes())
         for bad in ("0", "-1", "17", "x", "1.5"):
             r = run("--out", self.p("x.png"), "--ao", self.p("y.png"), "--ao-radius", bad)
             self.assertEqual(r.returncode, 2, bad)
@@ -122,17 +130,17 @@ class T(unittest.TestCase):
 
     def test_deterministic_and_default_unchanged(self):
         self.make("--roughness", self.p("r.png"), "--ao", self.p("a.png"))
-        first = [open(self.p(f), "rb").read() for f in ("c.png", "r.png", "a.png")]
+        first = [Path(self.p(f)).read_bytes() for f in ("c.png", "r.png", "a.png")]
         self.make("--roughness", self.p("r.png"), "--ao", self.p("a.png"))
-        self.assertEqual(first, [open(self.p(f), "rb").read() for f in ("c.png", "r.png", "a.png")])
+        self.assertEqual(first, [Path(self.p(f)).read_bytes() for f in ("c.png", "r.png", "a.png")])
         self.make()
-        self.assertEqual(first[0], open(self.p("c.png"), "rb").read())
+        self.assertEqual(first[0], Path(self.p("c.png")).read_bytes())
 
     def test_combine_with_normal(self):
         self.make("--normal", self.p("n.png"), "--roughness", self.p("r.png"), "--ao", self.p("a.png"),
                   "--preview", self.p("pv.png"))
         self.make("--normal", self.p("n2.png"))
-        self.assertEqual(open(self.p("n.png"), "rb").read(), open(self.p("n2.png"), "rb").read())
+        self.assertEqual(Path(self.p("n.png")).read_bytes(), Path(self.p("n2.png")).read_bytes())
         for f in ("r.png", "a.png", "pv.png"):
             self.assertTrue(os.path.exists(self.p(f)))
         # svg out is fine alongside the PNG maps
@@ -192,18 +200,18 @@ class T(unittest.TestCase):
             self.make("--roughness", self.p("r.png"), "--ao", self.p("a.png"),
                       "--orm", self.p("o.png"), "--ao-radius", "3",
                       "--rough-range", "0.2", "0.7", *extra)
-            im = Image.open(self.p("o.png"))
+            im = _open(self.p("o.png"))
             self.assertEqual((im.mode, im.size), ("RGB", (64, 64)))
             r, g, b = im.split()
-            self.assertEqual(r.tobytes(), Image.open(self.p("a.png")).tobytes())
-            self.assertEqual(g.tobytes(), Image.open(self.p("r.png")).tobytes())
+            self.assertEqual(r.tobytes(), _open(self.p("a.png")).tobytes())
+            self.assertEqual(g.tobytes(), _open(self.p("r.png")).tobytes())
             self.assertEqual(set(b.tobytes()), {0})
             self.assertGreater(len(set(r.tobytes())), 1)
 
     def test_orm_alone_and_deterministic(self):
         self.make("--orm", self.p("o1.png"))
         self.make("--orm", self.p("o2.png"))
-        a, b = (open(self.p(f), "rb").read() for f in ("o1.png", "o2.png"))
+        a, b = (Path(self.p(f)).read_bytes() for f in ("o1.png", "o2.png"))
         self.assertEqual(a, b)
         r = run("--size", "16", "--out", self.p("c.png"), "--orm", self.p("x.png"), "--ao-radius", "9")
         self.assertEqual(r.returncode, 2); self.assertIn("--ao-radius", r.stderr)

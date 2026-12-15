@@ -9,6 +9,7 @@ one made with --palette given the printed colours; a missing file exits 2; an im
 Scratch files: under TMPDIR if set, else the current directory (never the system temp location).
 """
 import os
+import pathlib
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,10 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEN = os.path.join(ROOT, "loomwork.py")
 bad = []
+
+
+def read_bytes(path):
+    return pathlib.Path(path).read_bytes()
 
 
 def run(*args):
@@ -53,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix="palettecheck",
             continue
         out2 = os.path.join(tmp, "p%d.png" % n)
         r2 = run("--seed", "1", "--size", "32", "--palette", ",".join(want), "--out", out2)
-        if r2.returncode != 0 or open(out, "rb").read() != open(out2, "rb").read():
+        if r2.returncode != 0 or read_bytes(out) != read_bytes(out2):
             bad.append("%d blocks: --palette-from differs from --palette with the same colours" % n)
     one = os.path.join(tmp, "one.png")
     Image.new("RGB", (20, 20), (5, 6, 7)).save(one)
@@ -77,14 +82,15 @@ with tempfile.TemporaryDirectory(prefix="palettecheck",
         bad.append("a refused run left an output file")
     pic = os.path.join(tmp, "pic.png")
     link = os.path.join(tmp, "pic_link.png")
-    before = open(os.path.join(tmp, "src3.png"), "rb").read()
-    open(pic, "wb").write(before)
+    before = read_bytes(os.path.join(tmp, "src3.png"))
+    with open(pic, "wb") as f:
+        f.write(before)
     os.link(pic, link)
     for flag, name in (("--out", pic), ("--out", link), ("--preview", pic)):
         extra = ["--out", os.path.join(tmp, "y.png")] if flag == "--preview" else []
         if run("--palette-from", pic, flag, name, *extra).returncode != 2:
             bad.append("--palette-from and %s on the same file not refused with exit 2" % flag)
-    if open(pic, "rb").read() != before:
+    if read_bytes(pic) != before:
         bad.append("--palette-from with the same file as output changed the input")
 
     # non-regular palette sources are refused, not waited on (FIFO, device)
@@ -114,8 +120,8 @@ with tempfile.TemporaryDirectory(prefix="palettecheck",
                  "--out", os.path.join(tmp, "la.png"))
         rb = run("--seed", "1", "--size", "32", "--palette-from",
                  os.path.join(tmp, "src3.png"), "--out", os.path.join(tmp, "lb.png"))
-        if ra.returncode != 0 or open(os.path.join(tmp, "la.png"), "rb").read() != \
-                open(os.path.join(tmp, "lb.png"), "rb").read():
+        if ra.returncode != 0 or read_bytes(os.path.join(tmp, "la.png")) != \
+                read_bytes(os.path.join(tmp, "lb.png")):
             bad.append("--palette-from a link to a regular file differs from the file")
 
 for b in bad:

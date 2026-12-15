@@ -3,7 +3,7 @@
 (tiny built-in rasterizer, no external tools) equals the PNG at 1x.
 Usage: python3 -I tools/svgcheck.py   (exit 0 pass, 1 fail)
 Scratch files: under TMPDIR if set, else the current directory (never the system temp location)."""
-import os, re, subprocess, sys, tempfile
+import os, pathlib, re, subprocess, sys, tempfile
 from PIL import Image
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix="svgcheck",
         if any(run(base + ["--out", o]).returncode for o in (a, b, png)):
             bad.append("generator failed for seed %d" % s)
             continue
-        ta, tb = open(a, "rb").read(), open(b, "rb").read()
+        ta, tb = pathlib.Path(a).read_bytes(), pathlib.Path(b).read_bytes()
         if ta != tb:
             bad.append("seed %d: svg not byte-identical" % s)
         text = ta.decode("ascii")
